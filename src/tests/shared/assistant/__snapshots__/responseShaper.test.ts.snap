@@ -1,0 +1,234 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`inferShape > describes nested values without their content 1`] = `
+{
+  "empty": {
+    "array": 0,
+    "items": "unknown",
+  },
+  "id": "number",
+  "list": {
+    "array": 2,
+    "items": {
+      "a": "number",
+      "b": "string",
+    },
+  },
+  "name": "string",
+  "none": "null",
+  "ok": "boolean",
+}
+`;
+
+exports[`readBody > reads a slice of the sanitized text 1`] = `
+{
+  "content": ""id": 0,
+    "name": "item 0",
+    "token": "[REDACTED]",
+    "tags": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "id": 1,",
+  "more": true,
+  "offset": 10,
+  "totalLength": 46182,
+}
+`;
+
+exports[`readBody > rejects an unknown handle, and a path on text 1`] = `[Error: Unknown body handle "body_99". Handles last for this conversation only.]`;
+
+exports[`readBody > rejects an unknown handle, and a path on text 2`] = `[Error: jsonPath only applies to JSON bodies. Use offset and length.]`;
+
+exports[`readBody > selects a JSON path, sanitized 1`] = `
+{
+  "content": {
+    "id": 2,
+    "name": "item 2",
+    "tags": [
+      "a",
+      "b",
+    ],
+    "token": "[REDACTED]",
+  },
+}
+`;
+
+exports[`selectJsonPath > rejects $..x 1`] = `[Error: Could not parse the JSON path at "..x".]`;
+
+exports[`selectJsonPath > rejects $.items[3] 1`] = `[Error: Nothing exists at $.items[3].]`;
+
+exports[`selectJsonPath > rejects $.missing 1`] = `[Error: Nothing exists at $.missing.]`;
+
+exports[`selectJsonPath > rejects items 1`] = `[Error: A JSON path must start with "$", e.g. $.items[0].id]`;
+
+exports[`shapeResponse > carries tests, script logs, errors and redirects, sanitized and capped 1`] = `
+{
+  "error": "failed with [REDACTED:apiToken]",
+  "headers": {
+    "Content-Type": "application/json",
+  },
+  "ok": false,
+  "redirects": [
+    "https://a.example.com/?token=[REDACTED]",
+    "https://b.example.com/",
+  ],
+  "scriptError": "boom [REDACTED:apiToken]",
+  "scriptLogs": [
+    "token [REDACTED:apiToken]",
+    "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…",
+    "line 2",
+    "line 3",
+    "line 4",
+    "line 5",
+    "line 6",
+    "line 7",
+    "line 8",
+    "line 9",
+    "line 10",
+    "line 11",
+    "line 12",
+    "line 13",
+    "line 14",
+    "line 15",
+    "line 16",
+    "line 17",
+    "line 18",
+    "line 19",
+    "line 20",
+    "line 21",
+    "line 22",
+    "line 23",
+    "line 24",
+    "line 25",
+    "line 26",
+    "line 27",
+    "line 28",
+    "line 29",
+    "line 30",
+    "line 31",
+    "line 32",
+    "line 33",
+    "line 34",
+    "line 35",
+    "line 36",
+    "line 37",
+    "line 38",
+    "line 39",
+    "line 40",
+    "line 41",
+    "line 42",
+    "line 43",
+    "line 44",
+    "line 45",
+    "line 46",
+    "line 47",
+    "line 48",
+    "line 49",
+    "… 5 more lines",
+  ],
+  "status": 200,
+  "statusText": "OK",
+  "tests": [
+    {
+      "error": "expected 1",
+      "name": "has [REDACTED:apiToken]",
+      "passed": false,
+    },
+    {
+      "name": "ok",
+      "passed": true,
+    },
+  ],
+}
+`;
+
+exports[`shapeResponse > inlines a small JSON body, sanitized 1`] = `
+{
+  "body": {
+    "bytes": 64,
+    "content": {
+      "id": 1,
+      "note": "uses [REDACTED:apiToken]",
+      "password": "[REDACTED]",
+    },
+    "contentType": "application/json",
+    "kind": "json",
+  },
+  "durationMs": 13,
+  "headers": {
+    "Content-Type": "application/json",
+  },
+  "ok": true,
+  "status": 200,
+  "statusText": "OK",
+  "timing": {
+    "dns": 1,
+    "tcp": 2,
+    "total": 12.6,
+  },
+}
+`;
+
+exports[`shapeResponse > inlines small text and stores large text 1`] = `
+{
+  "bytes": undefined,
+  "content": "hello [REDACTED:apiToken]",
+  "contentType": "text/plain",
+  "kind": "text",
+}
+`;
+
+exports[`shapeResponse > stores a large JSON body and returns its shape and a preview 1`] = `
+{
+  "bytes": undefined,
+  "contentType": "application/json",
+  "handle": "body_1",
+  "kind": "json",
+  "preview": [
+    {
+      "id": 0,
+      "name": "item 0",
+      "tags": [
+        "a",
+        "b",
+      ],
+      "token": "[REDACTED]",
+    },
+    {
+      "id": 1,
+      "name": "item 1",
+      "tags": [
+        "a",
+        "b",
+      ],
+      "token": "[REDACTED]",
+    },
+    {
+      "id": 2,
+      "name": "item 2",
+      "tags": [
+        "a",
+        "b",
+      ],
+      "token": "[REDACTED]",
+    },
+    "… 397 more",
+  ],
+  "shape": {
+    "array": 400,
+    "items": {
+      "id": "number",
+      "name": "string",
+      "tags": {
+        "array": 2,
+        "items": "string",
+      },
+      "token": "string",
+    },
+  },
+  "truncated": true,
+}
+`;

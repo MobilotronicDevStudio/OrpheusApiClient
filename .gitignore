@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-electron
+dist-cli
+release
+coverage
+*.local
+*.log
+
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+.astro

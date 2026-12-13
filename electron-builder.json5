@@ -1,0 +1,62 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "com.mobilotronic.orpheusapi",
+  "productName": "Orpheus API",
+  "asar": true,
+  "directories": {
+    "output": "release/${version}"
+  },
+  "files": [
+    "dist",
+    "dist-electron",
+    "!**/*.map"
+  ],
+  // The command line's bundle, which the orpheus command the app installs runs with the
+  // app's own executable. Outside the asar archive, so plain Node can read it.
+  "beforePack": "./scripts/bundleCliForApp.cjs",
+  "extraResources": [
+    {
+      "from": "dist-cli",
+      "to": "cli",
+      "filter": ["orpheus.cjs", "scriptWorker.cjs"]
+    }
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "src/media-assets/icons/orpheus-app.ico",
+    "artifactName": "OrpheusApi-${version}-win-x64.${ext}"
+  },
+  "portable": {
+    "artifactName": "OrpheusApi-${version}-win-x64-portable.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "deleteAppDataOnUninstall": false
+  },
+  "mac": {
+    "target": [
+      {
+        "target": "dmg",
+        "arch": ["universal"]
+      }
+    ],
+    "icon": "src/media-assets/icons/orpheus-app.png",
+    "artifactName": "OrpheusApi-${version}-mac-universal.${ext}"
+  },
+  "linux": {
+    "target": ["AppImage"],
+    "icon": "src/media-assets/icons/orpheus-app.png",
+    "artifactName": "OrpheusApi-${version}-linux-x86_64.${ext}"
+  }
+}

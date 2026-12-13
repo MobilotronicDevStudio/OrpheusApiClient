@@ -1,0 +1,47 @@
+---
+title: Install
+description: Download Orpheus for Windows, macOS or Linux.
+---
+
+Download the installer for your system from the [releases page](https://github.com/MobilotronicDevStudio/OrpheusApiClient/releases).
+
+| System | File | Notes |
+|---|---|---|
+| Windows 10 and 11 | `.exe` installer, x64 | You can choose the install folder. |
+| Windows 10 and 11 | `-portable.exe`, x64 | No install needed. It takes longer to start, and keeps its data in the [same folder](/OrpheusApiClient/docs/getting-started/data/) as the installed app. |
+| macOS, Apple Silicon and Intel | `.dmg` disk image | Drag Orpheus into Applications. |
+| Linux | `.AppImage`, x86_64 | No install needed. |
+
+## The first launch
+
+Orpheus is in beta and the builds are not signed yet, so your system will ask before opening it the first time.
+
+- **Windows:** SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- **macOS:** Gatekeeper says the developer cannot be verified. Right-click the app, choose **Open**, then **Open** again.
+- **Linux:** make the file executable, then run it:
+
+  ```sh
+  chmod +x OrpheusApi-*.AppImage
+  ./OrpheusApi-*.AppImage
+  ```
+
+## The command line
+
+To run collections from a terminal, in CI or from a coding agent, put the `orpheus` command on your `PATH` from the app, or download it on its own. See [Command line](/OrpheusApiClient/docs/guides/command-line/#get-it).
+
+## Updating
+
+There is no auto-update yet. Download the new version and install it over the old one. Your collections, environments and settings are kept.
+
+## Build from source
+
+You need Node.js 22.12 or later and pnpm 10.
+
+```sh
+git clone https://github.com/MobilotronicDevStudio/OrpheusApiClient.git
+cd OrpheusApiClient
+pnpm install
+pnpm dev      # run with hot reload
+pnpm test     # run the tests
+pnpm build    # type-check, build and package an installer into release/
+```

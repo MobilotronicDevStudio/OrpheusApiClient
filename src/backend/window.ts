@@ -1,0 +1,199 @@
+import { BrowserWindow, Menu, app, session } from 'electron';
+import path from 'node:path';
+import { VITE_DEV_SERVER_URL, RENDERER_DIST, VITE_PUBLIC, PRELOAD_DIST } from './constant';
+import { IpcChannel } from '../shared/types/ipc';
+
+/** How long to wait for the renderer's close verdict before giving up on it. */
+const CLOSE_CONFIRM_TIMEOUT_MS = 5_000;
+
+/**
+ * The app's one window: creates it with its menu, and hands a close over to
+ * the renderer, which is the only side that knows whether any tab has
+ * unsaved edits.
+ */
+export class MainWindow {
+  //#region private
+  private window: BrowserWindow | null = null;
+
+  /**
+   * Set once the renderer has confirmed there is no unsaved work (or that the
+   * user chose to discard it), which lets the next close attempt through.
+   */
+  private closeConfirmed = false;
+
+  private closeFallbackTimer: NodeJS.Timeout | undefined;
+
+  private static menu(window: BrowserWindow): Electron.MenuItemConstructorOptions[] {
+    return [
+      {
+        label: 'File',
+        submenu: [
+          {
+            label: 'Exit',
+            accelerator: 'Alt+F4',
+            click: () => {
+              app.quit();
+            }
+          }
+        ]
+      },
+      {
+        label: 'View',
+        submenu: [
+          {
+            label: 'Toggle Developer Tools',
+            accelerator: 'F12',
+            click: () => {
+              window.webContents.toggleDevTools();
+            }
+          },
+          {
+            label: 'Reload',
+            accelerator: 'Ctrl+R',
+            click: () => {
+              window.webContents.reload();
+            }
+          }
+        ]
+      },
+      {
+        label: 'Settings',
+        submenu: [
+          {
+            label: 'Language',
+            submenu: [
+              {
+                label: 'English',
+                type: 'radio',
+                checked: true,
+                click: () => {
+                  window.webContents.send(IpcChannel.CHANGE_LOCALE, 'en');
+                }
+              },
+              {
+                label: 'Ελληνικά',
+                type: 'radio',
+                click: () => {
+                  window.webContents.send(IpcChannel.CHANGE_LOCALE, 'el');
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ];
+  }
+
+  /**
+   * Applies a Content-Security-Policy to the packaged app.
+   *
+   * Skipped in development because Vite's dev server relies on inline scripts
+   * and a websocket back to itself for hot reload.
+   *
+   * `script-src` allows `'wasm-unsafe-eval'` so the script sandbox can compile
+   * its QuickJS engine. That permits WebAssembly only; JavaScript `eval` and
+   * `new Function` stay blocked.
+   *
+   * `style-src` allows inline styles because Naive UI injects them at runtime,
+   * and `img-src data:` is needed for the response viewer's image preview,
+   * which renders base64 bodies as data URLs.
+   */
+  private static applyContentSecurityPolicy(): void {
+    if (VITE_DEV_SERVER_URL) return;
+
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [
+            "default-src 'self'; " +
+            "script-src 'self' 'wasm-unsafe-eval'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data: blob:; " +
+            "font-src 'self' data:; " +
+            "connect-src 'self'",
+          ],
+        },
+      });
+    });
+  }
+
+  private onClose(event: Electron.Event): void {
+    if (this.closeConfirmed) return;
+    event.preventDefault();
+    this.send(IpcChannel.REQUEST_APP_CLOSE);
+
+    // A renderer that never answers (crashed, or still booting) must not leave
+    // an unclosable window behind; it cannot report unsaved work either way.
+    if (this.closeFallbackTimer) clearTimeout(this.closeFallbackTimer);
+    this.closeFallbackTimer = setTimeout(() => {
+      if (!this.closeConfirmed && this.isOpen) this.resolveClose(true);
+    }, CLOSE_CONFIRM_TIMEOUT_MS);
+  }
+  //#endregion
+
+  //#region public
+  public get isOpen(): boolean {
+    return !!this.window && !this.window.isDestroyed();
+  }
+
+  public open(): void {
+    MainWindow.applyContentSecurityPolicy();
+
+    const window = new BrowserWindow({
+      width: 1200,
+      height: 800,
+      minWidth: 980,
+      minHeight: 630,
+      show: false,
+      backgroundColor: '#ffffff',
+      icon: path.join(VITE_PUBLIC, 'icons', process.platform === 'win32' ? 'orpheus-app.ico' : 'orpheus-app.png'),
+      webPreferences: {
+        preload: path.join(PRELOAD_DIST, 'index.cjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: false,
+      },
+    });
+    this.window = window;
+
+    Menu.setApplicationMenu(Menu.buildFromTemplate(MainWindow.menu(window)));
+    window.once('ready-to-show', () => window.show());
+
+    if (VITE_DEV_SERVER_URL) {
+      window.loadURL(VITE_DEV_SERVER_URL);
+    } else {
+      window.loadFile(path.join(RENDERER_DIST, 'index.html'));
+    }
+
+    window.on('close', event => this.onClose(event));
+    window.on('closed', () => {
+      this.window = null;
+      this.closeConfirmed = false;
+    });
+  }
+
+  /**
+   * Records the renderer's verdict on a pending close.
+   *
+   * The first reply, whatever it says, proves the renderer is alive and
+   * disarms the fallback timer, so a user deliberating over an "unsaved changes"
+   * prompt never has the window yanked out from under them.
+   */
+  public resolveClose(shouldClose: boolean): void {
+    if (this.closeFallbackTimer) {
+      clearTimeout(this.closeFallbackTimer);
+      this.closeFallbackTimer = undefined;
+    }
+    if (!shouldClose) return;
+    this.closeConfirmed = true;
+    this.window?.close();
+  }
+
+  /** Sends to the renderer. Throws when the window isn't open. */
+  public send(channel: IpcChannel, ...args: unknown[]): void {
+    if (!this.window || this.window.isDestroyed()) throw new Error('The Orpheus window is not open.');
+    this.window.webContents.send(channel, ...args);
+  }
+  //#endregion
+}

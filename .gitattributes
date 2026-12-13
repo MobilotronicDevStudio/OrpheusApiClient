@@ -1,0 +1,3 @@
+# Vitest writes snapshots with LF line endings: check them out that way on every system,
+# so a test run on Windows does not show them as changed.
+*.snap text eol=lf

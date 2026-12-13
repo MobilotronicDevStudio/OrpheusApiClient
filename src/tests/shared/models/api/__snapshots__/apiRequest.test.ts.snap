@@ -1,0 +1,661 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ApiRequest round trip > falls back to defaults for a bare object 1`] = `
+{
+  "Auth": NoneAuthConfig {
+    "type": "None",
+  },
+  "Body": undefined,
+  "Description": "",
+  "Headers": Dictionary {
+    "items": {},
+  },
+  "Id": "<id>",
+  "Name": "",
+  "QueryParams": Dictionary {
+    "items": {},
+  },
+  "Script": [],
+  "SelectedBodyVersion": "",
+  "SelectedScriptVersion": "",
+  "TimeoutMs": 0,
+  "URL": "",
+  "Variables": Dictionary {
+    "items": {},
+  },
+  "Verb": "GET",
+  "VerifySSL": true,
+}
+`;
+
+exports[`ApiRequest round trip > keeps a versioned body with a form-data dictionary inside 1`] = `
+{
+  "Auth": {
+    "type": "None",
+  },
+  "Body": {
+    "items": {
+      "default": {
+        "items": {
+          "content": "{"a":1}",
+          "type": "json",
+        },
+      },
+      "form": {
+        "items": {
+          "content": {
+            "items": {
+              "file": "@a.txt",
+              "name": "Ada",
+            },
+          },
+          "type": "form-data",
+        },
+      },
+    },
+  },
+  "Description": "",
+  "Headers": {
+    "items": {},
+  },
+  "Id": "<id>",
+  "Name": "",
+  "QueryParams": {
+    "items": {},
+  },
+  "Script": [],
+  "SelectedBodyVersion": "form",
+  "SelectedScriptVersion": "",
+  "TimeoutMs": 0,
+  "URL": "",
+  "Variables": {
+    "items": {},
+  },
+  "Verb": "GET",
+  "VerifySSL": true,
+}
+`;
+
+exports[`ApiRequest round trip > keeps every scalar field 1`] = `
+{
+  "AssistantEdited": true,
+  "Auth": NoneAuthConfig {
+    "type": "None",
+  },
+  "Body": undefined,
+  "Description": "Places an order",
+  "Headers": Dictionary {
+    "items": {},
+  },
+  "Id": "req-1",
+  "MaxResponseMB": 40,
+  "Name": "Create order",
+  "QueryParams": Dictionary {
+    "items": {},
+  },
+  "Script": [],
+  "SelectedBodyVersion": "default",
+  "SelectedScriptVersion": "",
+  "TimeoutMs": 2500,
+  "URL": "{{baseUrl}}/orders",
+  "Variables": Dictionary {
+    "items": {},
+  },
+  "Verb": "POST",
+  "VerifySSL": false,
+}
+`;
+
+exports[`ApiRequest round trip > keeps script versions and the selected one 1`] = `
+[
+  {
+    "name": "Default",
+    "postRequestScript": "post()",
+    "preRequestScript": "pre()",
+  },
+  {
+    "name": "Smoke",
+    "postRequestScript": "smoke()",
+    "preRequestScript": "",
+  },
+]
+`;
+
+exports[`ApiRequest round trip > keeps the sample collection unchanged through save and load 1`] = `
+{
+  "Auth": {
+    "token": {
+      "variableName": "token",
+    },
+    "type": "Bearer",
+  },
+  "Description": "Orders, customers and checkout for the storefront.",
+  "Folders": [
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Orders",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "List open orders",
+          "QueryParams": {
+            "items": {
+              "limit": "{{pageSize}}",
+              "status": "open",
+            },
+          },
+          "Script": [
+            {
+              "name": "Smoke",
+              "postRequestScript": "orpheus.test('returns 200', () => {
+  orpheus.expect(orpheus.response.status).toBe(200)
+})
+
+orpheus.test('only open orders', () => {
+  for (const order of orpheus.response.data.items) {
+    orpheus.expect(order.status).toBe('open')
+  }
+})
+
+orpheus.variables.set('orderId', orpheus.response.data.items[0].id)",
+              "preRequestScript": "",
+            },
+            {
+              "name": "Contract",
+              "postRequestScript": "const schema = {
+  type: 'object',
+  required: ['items', 'total'],
+  properties: {
+    total: { type: 'integer' },
+    items: { type: 'array', items: { type: 'object', required: ['id', 'status', 'total'] } },
+  },
+}
+
+orpheus.test('matches the contract', () => {
+  orpheus.expect(orpheus.response.data).toMatchSchema(schema)
+})",
+              "preRequestScript": "orpheus.request.headers['X-Request-Id'] = String(Date.now())",
+            },
+          ],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "Smoke",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Get order",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Body": {
+            "items": {
+              "Happy path": {
+                "items": {
+                  "content": "{
+  "customerId": "cus_2817",
+  "currency": "EUR",
+  "items": [
+    {
+      "sku": "LYRE-01",
+      "quantity": 1
+    },
+    {
+      "sku": "STRING-SET",
+      "quantity": 2
+    }
+  ]
+}",
+                  "type": "JSON",
+                },
+              },
+              "Missing customer": {
+                "items": {
+                  "content": "{
+  "currency": "EUR",
+  "items": [
+    {
+      "sku": "LYRE-01",
+      "quantity": 1
+    }
+  ]
+}",
+                  "type": "JSON",
+                },
+              },
+              "Unknown SKU": {
+                "items": {
+                  "content": "{
+  "customerId": "cus_2817",
+  "currency": "EUR",
+  "items": [
+    {
+      "sku": "NOPE-404",
+      "quantity": 1
+    }
+  ]
+}",
+                  "type": "JSON",
+                },
+              },
+            },
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Create order",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [
+            {
+              "name": "Default",
+              "postRequestScript": "orpheus.test('created', () => orpheus.expect(orpheus.response.status).toBe(201))",
+              "preRequestScript": "",
+            },
+          ],
+          "SelectedBodyVersion": "Happy path",
+          "SelectedScriptVersion": "Default",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "POST",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Cancel order",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "DELETE",
+          "VerifySSL": true,
+        },
+      ],
+    },
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Customers",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Get customer",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Body": {
+            "items": {
+              "Default": {
+                "items": {
+                  "content": "{
+  "email": "ada@example.com"
+}",
+                  "type": "JSON",
+                },
+              },
+            },
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Update customer",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [],
+          "SelectedBodyVersion": "Default",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "PATCH",
+          "VerifySSL": true,
+        },
+      ],
+    },
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Checkout",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Quote shipping",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/checkout/quote",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "POST",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Confirm payment",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/checkout/confirm",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "POST",
+          "VerifySSL": true,
+        },
+      ],
+    },
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Worker checks",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Slow script (5 s)",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [
+            {
+              "name": "Default",
+              "postRequestScript": "orpheus.test("healthy", () => orpheus.expect(orpheus.response.data.status).toBe("ok"))",
+              "preRequestScript": "// Keeps the script busy for 5 seconds. The app should stay responsive.
+const until = Date.now() + 5000
+while (Date.now() < until) {}",
+            },
+          ],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "Default",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Saves a variable",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [
+            {
+              "name": "Default",
+              "postRequestScript": "orpheus.test("healthy", () => orpheus.expect(orpheus.response.data.status).toBe("ok"))
+
+// After the run, the Local environment should have this value.
+orpheus.environment.set("lastHealthCheck", new Date().toISOString())",
+              "preRequestScript": "",
+            },
+          ],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "Default",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Endless loop",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [
+            {
+              "name": "Default",
+              "postRequestScript": "",
+              "preRequestScript": "// Should fail with: The script was stopped after 10 seconds.
+while (true) {}",
+            },
+          ],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "Default",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "Inherit",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Out of memory",
+          "QueryParams": {
+            "items": {},
+          },
+          "Script": [
+            {
+              "name": "Default",
+              "postRequestScript": "",
+              "preRequestScript": "// Should fail with: The script ran out of memory.
+const parts = []
+while (true) parts.push("x".repeat(1 << 20) + parts.length)",
+            },
+          ],
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "Default",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+      ],
+    },
+  ],
+  "Id": "<id>",
+  "Name": "Storefront API",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {
+          "Accept": "application/json",
+        },
+      },
+      "Id": "<id>",
+      "Name": "Health check",
+      "QueryParams": {
+        "items": {},
+      },
+      "Script": [],
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "{{baseUrl}}/health",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {
+    "apiVersion": "v1",
+  },
+}
+`;

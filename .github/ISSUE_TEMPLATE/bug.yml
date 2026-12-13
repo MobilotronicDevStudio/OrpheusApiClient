@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Orpheus doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. For a security problem, such as a secret reaching a model, please don't open an issue: see [SECURITY.md](https://github.com/MobilotronicDevStudio/OrpheusApiClient/blob/main/SECURITY.md).
+
+        Leave out tokens, passwords and other secrets, in the text and in screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: The steps, from opening the app. A small collection that shows it helps most.
+      placeholder: |
+        1. Open ...
+        2. Send ...
+        3. See ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the name of the file you downloaded, or `orpheus --version`.
+      placeholder: 0.1.0-beta.5
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - The app
+        - The assistant
+        - The orpheus command line
+        - The website or docs
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Errors or output
+      description: Any error message, or the command line's output. Check it for secrets first.
+      render: text

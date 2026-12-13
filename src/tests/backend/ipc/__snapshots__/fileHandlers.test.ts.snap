@@ -1,0 +1,251 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`dialogs > exports a html run report with its file type 1`] = `
+{
+  "defaultPath": "report",
+  "filters": [
+    {
+      "extensions": [
+        "html",
+      ],
+      "name": "HTML Report",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > exports a json run report with its file type 1`] = `
+{
+  "defaultPath": "report",
+  "filters": [
+    {
+      "extensions": [
+        "json",
+      ],
+      "name": "JSON Report",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > exports a junit run report with its file type 1`] = `
+{
+  "defaultPath": "report",
+  "filters": [
+    {
+      "extensions": [
+        "xml",
+      ],
+      "name": "JUnit XML Report",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > exports a orpheus collection with its file type 1`] = `
+{
+  "defaultPath": "Shop",
+  "filters": [
+    {
+      "extensions": [
+        "json",
+      ],
+      "name": "Orpheus Collection",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > exports a orpheus-yaml collection with its file type 1`] = `
+{
+  "defaultPath": "Shop",
+  "filters": [
+    {
+      "extensions": [
+        "yaml",
+        "yml",
+      ],
+      "name": "Orpheus Collection (YAML)",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > exports a postman-json collection with its file type 1`] = `
+{
+  "defaultPath": "Shop",
+  "filters": [
+    {
+      "extensions": [
+        "json",
+      ],
+      "name": "Postman Collection",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > exports a postman-yaml collection with its file type 1`] = `
+{
+  "defaultPath": "Shop",
+  "filters": [
+    {
+      "extensions": [
+        "yaml",
+        "yml",
+      ],
+      "name": "Postman Collection (YAML)",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > exports a unknown run report with its file type 1`] = `
+{
+  "defaultPath": "report",
+  "filters": [
+    {
+      "extensions": [
+        "json",
+      ],
+      "name": "JSON Report",
+    },
+  ],
+}
+`;
+
+exports[`dialogs > offers the right file types to import curl 1`] = `
+{
+  "filters": [
+    {
+      "extensions": [
+        "json",
+      ],
+      "name": "JSON",
+    },
+    {
+      "extensions": [
+        "*",
+      ],
+      "name": "All Files",
+    },
+  ],
+  "properties": [
+    "openFile",
+  ],
+}
+`;
+
+exports[`dialogs > offers the right file types to import openapi 1`] = `
+{
+  "filters": [
+    {
+      "extensions": [
+        "json",
+        "yaml",
+        "yml",
+      ],
+      "name": "JSON / YAML",
+    },
+    {
+      "extensions": [
+        "*",
+      ],
+      "name": "All Files",
+    },
+  ],
+  "properties": [
+    "openFile",
+  ],
+}
+`;
+
+exports[`dialogs > offers the right file types to import orpheus 1`] = `
+{
+  "filters": [
+    {
+      "extensions": [
+        "json",
+      ],
+      "name": "JSON",
+    },
+    {
+      "extensions": [
+        "*",
+      ],
+      "name": "All Files",
+    },
+  ],
+  "properties": [
+    "openFile",
+  ],
+}
+`;
+
+exports[`dialogs > offers the right file types to import postman 1`] = `
+{
+  "filters": [
+    {
+      "extensions": [
+        "json",
+        "yaml",
+        "yml",
+      ],
+      "name": "JSON / YAML",
+    },
+    {
+      "extensions": [
+        "*",
+      ],
+      "name": "All Files",
+    },
+  ],
+  "properties": [
+    "openFile",
+  ],
+}
+`;
+
+exports[`dialogs > opens a data file or an import file with its extension 1`] = `
+[
+  {
+    "filters": [
+      {
+        "extensions": [
+          "csv",
+          "json",
+        ],
+        "name": "Data files",
+      },
+      {
+        "extensions": [
+          "*",
+        ],
+        "name": "All Files",
+      },
+    ],
+    "properties": [
+      "openFile",
+    ],
+  },
+  {
+    "filters": [
+      {
+        "extensions": [
+          "json",
+        ],
+        "name": "JSON",
+      },
+      {
+        "extensions": [
+          "*",
+        ],
+        "name": "All Files",
+      },
+    ],
+    "properties": [
+      "openFile",
+    ],
+  },
+]
+`;

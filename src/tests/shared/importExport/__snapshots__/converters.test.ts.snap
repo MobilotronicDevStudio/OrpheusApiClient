@@ -1,0 +1,1698 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`OpenAPI import > imports a Swagger 2 document 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Legacy",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "Things",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "Things",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://legacy.example.com/api/things",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "Add",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "Add",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://legacy.example.com/api/things",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "POST",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`OpenAPI import > imports an OpenAPI 3 document as JSON 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "A pet store",
+  "Folders": [
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "pets",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "List pets",
+          "Headers": {
+            "items": {
+              "X-Trace": "",
+            },
+          },
+          "Id": "<id>",
+          "Name": "listPets",
+          "QueryParams": {
+            "items": {
+              "limit": "",
+            },
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "https://pets.example.com/v1/pets",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Body": {
+            "items": {
+              "default": {
+                "items": {
+                  "content": "{
+  "name": "Rex"
+}",
+                  "type": "JSON",
+                },
+              },
+            },
+          },
+          "Description": "Create a pet",
+          "Headers": {
+            "items": {},
+          },
+          "Id": "<id>",
+          "Name": "Create a pet",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "default",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "https://pets.example.com/v1/pets",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "POST",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "Get a pet",
+          "Headers": {
+            "items": {},
+          },
+          "Id": "<id>",
+          "Name": "Get a pet",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "https://pets.example.com/v1/pets/{petId}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+      ],
+    },
+  ],
+  "Id": "<id>",
+  "Name": "Pets",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "Delete a pet",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "Delete a pet",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://pets.example.com/v1/pets/{petId}",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "DELETE",
+      "VerifySSL": true,
+    },
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "Health",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "Health",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://pets.example.com/v1/health",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`OpenAPI import > imports the same document as YAML 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Pets",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "List pets",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "List pets",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "/pets",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`OpenAPI import > rejects a document that is not OpenAPI or Swagger 1`] = `[Error: Not a valid OpenAPI 3.x or Swagger 2.0 document]`;
+
+exports[`Postman > exports the sample collection 1`] = `
+{
+  "info": {
+    "description": "Orders, customers and checkout for the storefront.",
+    "name": "Storefront API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  },
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "description": "",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+          },
+        ],
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/health",
+        },
+      },
+    },
+    {
+      "item": [
+        {
+          "name": "List open orders",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "GET",
+            "url": {
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open",
+                },
+                {
+                  "key": "limit",
+                  "value": "{{pageSize}}",
+                },
+              ],
+              "raw": "{{baseUrl}}/{{apiVersion}}/orders",
+            },
+          },
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}",
+            },
+          },
+        },
+        {
+          "name": "Create order",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{
+  "customerId": "cus_2817",
+  "currency": "EUR",
+  "items": [
+    {
+      "sku": "LYRE-01",
+      "quantity": 1
+    },
+    {
+      "sku": "STRING-SET",
+      "quantity": 2
+    }
+  ]
+}",
+            },
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+              },
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/{{apiVersion}}/orders",
+            },
+          },
+        },
+        {
+          "name": "Cancel order",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}",
+            },
+          },
+        },
+      ],
+      "name": "Orders",
+    },
+    {
+      "item": [
+        {
+          "name": "Get customer",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}",
+            },
+          },
+        },
+        {
+          "name": "Update customer",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{
+  "email": "ada@example.com"
+}",
+            },
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+              },
+            ],
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}",
+            },
+          },
+        },
+      ],
+      "name": "Customers",
+    },
+    {
+      "item": [
+        {
+          "name": "Quote shipping",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/{{apiVersion}}/checkout/quote",
+            },
+          },
+        },
+        {
+          "name": "Confirm payment",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/{{apiVersion}}/checkout/confirm",
+            },
+          },
+        },
+      ],
+      "name": "Checkout",
+    },
+    {
+      "item": [
+        {
+          "name": "Slow script (5 s)",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/health",
+            },
+          },
+        },
+        {
+          "name": "Saves a variable",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/health",
+            },
+          },
+        },
+        {
+          "name": "Endless loop",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/health",
+            },
+          },
+        },
+        {
+          "name": "Out of memory",
+          "request": {
+            "description": "",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+              },
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/health",
+            },
+          },
+        },
+      ],
+      "name": "Worker checks",
+    },
+  ],
+}
+`;
+
+exports[`Postman > exports the sample collection as YAML 1`] = `
+"info:
+  name: Storefront API
+  description: Orders, customers and checkout for the storefront.
+  schema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json
+item:
+  - name: Health check
+    request:
+      method: GET
+      header:
+        - key: Accept
+          value: application/json
+      url:
+        raw: '{{baseUrl}}/health'
+      description: ''
+  - name: Orders
+    item:
+      - name: List open orders
+        request:
+          method: GET
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/orders'
+            query:
+              - key: status
+                value: open
+              - key: limit
+                value: '{{pageSize}}'
+          description: ''
+      - name: Get order
+        request:
+          method: GET
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}'
+          description: ''
+      - name: Create order
+        request:
+          method: POST
+          header:
+            - key: Accept
+              value: application/json
+            - key: Content-Type
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/orders'
+          description: ''
+          body:
+            mode: raw
+            raw: |-
+              {
+                "customerId": "cus_2817",
+                "currency": "EUR",
+                "items": [
+                  {
+                    "sku": "LYRE-01",
+                    "quantity": 1
+                  },
+                  {
+                    "sku": "STRING-SET",
+                    "quantity": 2
+                  }
+                ]
+              }
+      - name: Cancel order
+        request:
+          method: DELETE
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}'
+          description: ''
+  - name: Customers
+    item:
+      - name: Get customer
+        request:
+          method: GET
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}'
+          description: ''
+      - name: Update customer
+        request:
+          method: PATCH
+          header:
+            - key: Accept
+              value: application/json
+            - key: Content-Type
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}'
+          description: ''
+          body:
+            mode: raw
+            raw: |-
+              {
+                "email": "ada@example.com"
+              }
+  - name: Checkout
+    item:
+      - name: Quote shipping
+        request:
+          method: POST
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/checkout/quote'
+          description: ''
+      - name: Confirm payment
+        request:
+          method: POST
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/{{apiVersion}}/checkout/confirm'
+          description: ''
+  - name: Worker checks
+    item:
+      - name: Slow script (5 s)
+        request:
+          method: GET
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/health'
+          description: ''
+      - name: Saves a variable
+        request:
+          method: GET
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/health'
+          description: ''
+      - name: Endless loop
+        request:
+          method: GET
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/health'
+          description: ''
+      - name: Out of memory
+        request:
+          method: GET
+          header:
+            - key: Accept
+              value: application/json
+          url:
+            raw: '{{baseUrl}}/health'
+          description: ''
+"
+`;
+
+exports[`Postman > imports a hand-written v2.1 collection 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Folder",
+      "Requests": [
+        {
+          "Auth": {
+            "password": {
+              "value": "pw",
+            },
+            "type": "Basic",
+            "username": {
+              "value": "ada",
+            },
+          },
+          "Body": {
+            "items": {
+              "default": {
+                "items": {
+                  "content": "{"a":1}",
+                  "type": "JSON",
+                },
+              },
+            },
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "X-Mode": "fast",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Nested",
+          "QueryParams": {
+            "items": {
+              "draft": "true",
+            },
+          },
+          "SelectedBodyVersion": "default",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/items/1?draft=true",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "PATCH",
+          "VerifySSL": true,
+        },
+      ],
+    },
+  ],
+  "Id": "<id>",
+  "Name": "Hand written",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "Top",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/top",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+    {
+      "Auth": {
+        "headerName": {
+          "value": "X-Key",
+        },
+        "key": {
+          "value": "v",
+        },
+        "type": "ApiKey",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "Api key",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/k",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`Postman > imports its own export 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "Orders, customers and checkout for the storefront.",
+  "Folders": [
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Orders",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "List open orders",
+          "QueryParams": {
+            "items": {
+              "limit": "{{pageSize}}",
+              "status": "open",
+            },
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Get order",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Body": {
+            "items": {
+              "default": {
+                "items": {
+                  "content": "{
+  "customerId": "cus_2817",
+  "currency": "EUR",
+  "items": [
+    {
+      "sku": "LYRE-01",
+      "quantity": 1
+    },
+    {
+      "sku": "STRING-SET",
+      "quantity": 2
+    }
+  ]
+}",
+                  "type": "JSON",
+                },
+              },
+            },
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Create order",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "default",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "POST",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Cancel order",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/orders/{{orderId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "DELETE",
+          "VerifySSL": true,
+        },
+      ],
+    },
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Customers",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Get customer",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Body": {
+            "items": {
+              "default": {
+                "items": {
+                  "content": "{
+  "email": "ada@example.com"
+}",
+                  "type": "JSON",
+                },
+              },
+            },
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Update customer",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "default",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/customers/{{customerId}}",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "PATCH",
+          "VerifySSL": true,
+        },
+      ],
+    },
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Checkout",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Quote shipping",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/checkout/quote",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "POST",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Confirm payment",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/{{apiVersion}}/checkout/confirm",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "POST",
+          "VerifySSL": true,
+        },
+      ],
+    },
+    {
+      "Auth": {
+        "type": "Inherit",
+      },
+      "Folders": [],
+      "Id": "<id>",
+      "Name": "Worker checks",
+      "Requests": [
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Slow script (5 s)",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Saves a variable",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Endless loop",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+        {
+          "Auth": {
+            "type": "None",
+          },
+          "Description": "",
+          "Headers": {
+            "items": {
+              "Accept": "application/json",
+            },
+          },
+          "Id": "<id>",
+          "Name": "Out of memory",
+          "QueryParams": {
+            "items": {},
+          },
+          "SelectedBodyVersion": "",
+          "SelectedScriptVersion": "",
+          "TimeoutMs": 0,
+          "URL": "{{baseUrl}}/health",
+          "Variables": {
+            "items": {},
+          },
+          "Verb": "GET",
+          "VerifySSL": true,
+        },
+      ],
+    },
+  ],
+  "Id": "<id>",
+  "Name": "Storefront API",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {
+          "Accept": "application/json",
+        },
+      },
+      "Id": "<id>",
+      "Name": "Health check",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "{{baseUrl}}/health",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`Postman > imports the sample environment 1`] = `
+{
+  "Id": "<id>",
+  "Name": "Local",
+  "Secrets": [
+    "token",
+  ],
+  "Variables": {
+    "baseUrl": "http://localhost:4010",
+    "customerId": "cus_2817",
+    "orderId": "ord_1042",
+    "pageSize": "20",
+    "token": "demo-token-not-a-secret",
+  },
+}
+`;
+
+exports[`cURL import > imports --data-binary and --insecure 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Body": {
+        "items": {
+          "default": {
+            "items": {
+              "content": "@file.bin",
+              "type": "Raw",
+            },
+          },
+        },
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "POST /upload",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "default",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/upload",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "POST",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports GET with data as query 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Body": {
+        "items": {
+          "default": {
+            "items": {
+              "content": "q=orpheus&page=2",
+              "type": "Raw",
+            },
+          },
+        },
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "GET /search",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "default",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/search",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports a bearer header 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "token": {
+          "value": "abc.def",
+        },
+        "type": "Bearer",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "GET /me",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/me",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports a plain GET 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "GET /items",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/items",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports an explicit --url and ignored flags 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "DELETE /x",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/x",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "DELETE",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports basic auth 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "password": {
+          "value": "lovelace",
+        },
+        "type": "Basic",
+        "username": {
+          "value": "ada",
+        },
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "GET /me",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/me",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports line continuations 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Body": {
+        "items": {
+          "default": {
+            "items": {
+              "content": "plain text",
+              "type": "Raw",
+            },
+          },
+        },
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "PUT /1",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "default",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/items/1",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "PUT",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports method, headers and a JSON body 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Body": {
+        "items": {
+          "default": {
+            "items": {
+              "content": "{"name":"Ada"}",
+              "type": "JSON",
+            },
+          },
+        },
+      },
+      "Description": "",
+      "Headers": {
+        "items": {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+      },
+      "Id": "<id>",
+      "Name": "POST /items",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "default",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/items",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "POST",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > imports two commands 1`] = `
+{
+  "Auth": {
+    "type": "Inherit",
+  },
+  "Description": "",
+  "Folders": [],
+  "Id": "<id>",
+  "Name": "Imported from cURL",
+  "Requests": [
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "GET /a",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/a",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "GET",
+      "VerifySSL": true,
+    },
+    {
+      "Auth": {
+        "type": "None",
+      },
+      "Description": "",
+      "Headers": {
+        "items": {},
+      },
+      "Id": "<id>",
+      "Name": "POST /b",
+      "QueryParams": {
+        "items": {},
+      },
+      "SelectedBodyVersion": "",
+      "SelectedScriptVersion": "",
+      "TimeoutMs": 0,
+      "URL": "https://api.example.com/b",
+      "Variables": {
+        "items": {},
+      },
+      "Verb": "POST",
+      "VerifySSL": true,
+    },
+  ],
+  "SchemaVersion": "1.0.0",
+  "Variables": {},
+}
+`;
+
+exports[`cURL import > rejects text with no curl command 1`] = `[Error: No valid cURL commands found]`;

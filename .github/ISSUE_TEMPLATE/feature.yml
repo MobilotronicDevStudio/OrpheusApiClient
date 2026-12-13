@@ -1,0 +1,21 @@
+name: Feature request
+description: Something Orpheus doesn't do yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you're trying to do
+      description: The job, not the solution. What are you doing now, and where does Orpheus get in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you picture it working, if you have an idea.
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else
+      description: Other tools that do it well, workarounds you use, screenshots.
