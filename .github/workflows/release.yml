@@ -85,6 +85,8 @@ jobs:
             release/*/*.exe
             release/*/*.dmg
             release/*/*.AppImage
+          # Only passed to the publish job; the release keeps its own copy.
+          retention-days: 1
           if-no-files-found: error
 
       - name: Build the command line executable
@@ -99,6 +101,8 @@ jobs:
         with:
           name: cli-${{ matrix.os }}
           path: dist-cli/orpheus-*
+          # Only passed to the publish job; the release keeps its own copy.
+          retention-days: 1
           if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
