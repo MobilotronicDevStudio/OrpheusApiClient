@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,7 +19,8 @@ const savedKey = process.env.OPENAI_API_KEY
 const open: ChatSession[] = []
 
 beforeAll(() => {
-  root = mkdtempSync(path.join(tmpdir(), 'orpheus-codex-'))
+  // The real path: macOS links its temp folder from /var to /private/var, and a child process reports the latter.
+  root = realpathSync(mkdtempSync(path.join(tmpdir(), 'orpheus-codex-')))
   log = path.join(root, 'calls.jsonl')
   process.env.FAKE_CODEX_LOG = log
   // Present in the app's environment, it must not reach the CLI.
