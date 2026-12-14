@@ -81,6 +81,7 @@ export default {
     title: 'Εκτέλεση Συλλογής',
     running: 'Εκτελείται...',
     complete: 'Ολοκλήρωση Εκτέλεσης',
+    runFailed: 'Αποτυχία Εκτέλεσης',
     progress: '{completed} από {total}',
     passed: 'Επιτυχή',
     failed: 'Αποτυχημένα',
