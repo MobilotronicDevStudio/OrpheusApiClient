@@ -9,10 +9,20 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run for the commit before it.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
-    name: Typecheck, test and build
-    runs-on: ubuntu-latest
+    name: Typecheck, test and build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # One system failing shouldn't hide whether the others pass.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,9 +35,15 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
+
+      # The types and the app bundle come out the same on every system.
+      - if: runner.os == 'Linux'
+        run: pnpm typecheck
+
       - run: pnpm test
-      - run: pnpm exec vite build
+
+      - if: runner.os == 'Linux'
+        run: pnpm exec vite build
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
