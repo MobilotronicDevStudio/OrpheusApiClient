@@ -225,6 +225,7 @@ const dialogTitle = computed(() => {
     : props.collectionName
   const base = `${t('collectionRunner.title')} — ${scope}`
   if (run.running) return `${base} — ${t('collectionRunner.running')}`
+  if (run.errored) return `${base} — ${t('collectionRunner.runFailed')}`
   if (run.started) return `${base} — ${t('collectionRunner.complete')}`
   return base
 })

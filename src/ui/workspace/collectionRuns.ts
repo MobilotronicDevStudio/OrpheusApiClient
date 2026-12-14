@@ -99,7 +99,7 @@ export class CollectionRuns {
                 iterations: request.iterations,
                 dataRows: JSON.parse(JSON.stringify(request.dataRows)),
                 stopOnFirstFailure: request.stopOnFirstFailure,
-                folderPath: request.folderPath,
+                folderPath: request.folderPath ? [...request.folderPath] : undefined,
                 ...(request.concurrency !== undefined ? { concurrency: request.concurrency } : {}),
                 ...(request.delayMs !== undefined ? { delayMs: request.delayMs } : {}),
                 ...(request.plan ? { plan: JSON.parse(JSON.stringify(request.plan)) } : {}),

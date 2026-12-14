@@ -72,6 +72,8 @@ describe('RunResults', () => {
     run.fail()
     expect(run.running).toBe(false)
     expect(run.started).toBe(true)
+    expect(run.errored).toBe(true)
+    expect(run.status).toBe('error')
     expect(run.rows).toHaveLength(1)
   })
 
@@ -81,6 +83,7 @@ describe('RunResults', () => {
     run.end(finished([result(0)]))
     run.reset()
     expect(run.started).toBe(false)
+    expect(run.errored).toBe(false)
     expect(run.finished).toBeNull()
     expect(run.rows).toEqual([])
     expect(run.percentage).toBe(0)

@@ -81,6 +81,7 @@ export default {
     title: 'Collection Runner',
     running: 'Running...',
     complete: 'Run Complete',
+    runFailed: 'Run Failed',
     progress: '{completed} of {total}',
     passed: 'Passed',
     failed: 'Failed',

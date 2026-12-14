@@ -3,6 +3,7 @@
  * what the run changed is adopted. The file layer is faked.
  */
 import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { CollectionStore, type CollectionFiles } from '@/ui/workspace/collectionStore'
 import { WorkspaceSession } from '@/ui/workspace/workspaceSession'
 import { EgressCheck } from '@/ui/workspace/egressCheck'
@@ -90,6 +91,16 @@ describe('CollectionRuns', () => {
       mode: 'serial', iterations: 1, dataRows: [{ id: 1 }], stopOnFirstFailure: false,
       folderPath: ['Orders'], globals: { region: 'eu' }, cookies: [],
     })
+  })
+
+  it('sends a folder chosen in the sidebar as a plain array, which can cross to the main process', async () => {
+    const { runs, collection, of } = setup()
+    const chosen = ref<string[] | null>(['Orders'])
+    await runs.run(collection, basic({ folderPath: chosen.value ?? undefined }))
+
+    const options = of(IpcChannel.RUN_COLLECTION)[0][3]
+    expect(options.folderPath).toEqual(['Orders'])
+    expect(() => structuredClone(options)).not.toThrow()
   })
 
   it('runs a plan, counting and approving only what its steps reach', async () => {

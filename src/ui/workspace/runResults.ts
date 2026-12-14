@@ -46,6 +46,7 @@ export class RunResults {
         counts: RunResults.noCounts(0),
         running: false,
         started: false,
+        errored: false,
         totalDurationMs: 0,
         finished: null as CollectionRunResult | null,
     });
@@ -81,6 +82,9 @@ export class RunResults {
 
     public get started(): boolean { return this.state.started; }
 
+    /** Whether the run stopped on an error instead of finishing. */
+    public get errored(): boolean { return this.state.errored; }
+
     /** How long the finished run took; 0 until it finishes. */
     public get totalDurationMs(): number { return this.state.totalDurationMs; }
 
@@ -94,6 +98,7 @@ export class RunResults {
 
     public get status(): 'default' | 'error' | 'success' {
         if (this.state.running) return 'default';
+        if (this.state.errored) return 'error';
         return this.state.counts.failed > 0 ? 'error' : 'success';
     }
 
@@ -110,6 +115,7 @@ export class RunResults {
         this.state.totalDurationMs = 0;
         this.state.running = false;
         this.state.started = false;
+        this.state.errored = false;
     }
 
     public begin(totalRequests: number): void {
@@ -153,6 +159,7 @@ export class RunResults {
 
     public fail(): void {
         this.state.running = false;
+        this.state.errored = true;
     }
 
     public static reportFile(run: CollectionRunResult, format: ReportFormat, now: Date): ReportFile {
