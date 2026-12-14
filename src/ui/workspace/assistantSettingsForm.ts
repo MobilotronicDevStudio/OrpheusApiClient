@@ -21,7 +21,8 @@ export interface AssistantSettingsFormOptions {
  * provider's details are shown, and whether each provider is set up.
  *
  * Keys are saved the moment the user saves one, and never come back: only
- * their status does. Everything else waits for Save.
+ * their status does. The external endpoint applies as soon as it's switched
+ * or its port changes. Everything else waits for Save.
  */
 export class AssistantSettingsForm {
     //#region private
@@ -39,6 +40,7 @@ export class AssistantSettingsForm {
         waiting: false,
     });
     private stopWaiting: (() => void) | null = null;
+    private endpointQueue: Promise<void> = Promise.resolve();
 
     private static clone<T>(value: T): T {
         return JSON.parse(JSON.stringify(value));
@@ -55,6 +57,20 @@ export class AssistantSettingsForm {
     private async persist(): Promise<IpcResult<AssistantSettings>> {
         const result = await this.invoke(IpcChannel.ASSISTANT_SAVE_SETTINGS, AssistantSettingsForm.clone(this.state.draft)) as IpcResult<AssistantSettings>;
         if (result.ok) this.state.saved = result.value;
+        return result;
+    }
+
+    /** Saves the saved settings with only the draft's endpoint settings changed. */
+    private async saveEndpoint(): Promise<IpcResult<AssistantSettings> | null> {
+        const { saved, draft } = this.state;
+        if (!saved || !draft || JSON.stringify(draft.external) === JSON.stringify(saved.external)) return null;
+        const next = { ...AssistantSettingsForm.clone(saved), external: AssistantSettingsForm.clone(draft.external) };
+        const result = await this.invoke(IpcChannel.ASSISTANT_SAVE_SETTINGS, next) as IpcResult<AssistantSettings>;
+        if (result.ok) {
+            this.state.saved = result.value;
+            if (this.state.draft) this.state.draft.external = AssistantSettingsForm.clone(result.value.external);
+        }
+        await this.refreshExternal();
         return result;
     }
     //#endregion
@@ -180,18 +196,29 @@ export class AssistantSettingsForm {
         await Promise.all([this.refreshKeys(), this.refreshStatuses()]);
     }
 
-    /** Saves everything but keys. Reports whether the external endpoint was just turned on. */
-    public async save(): Promise<{ result: IpcResult<AssistantSettings>; endpointTurnedOn: boolean }> {
+    /** Saves everything but keys. */
+    public async save(): Promise<IpcResult<AssistantSettings>> {
         this.state.saving = true;
         try {
-            const endpointChanged = JSON.stringify(this.state.draft?.external) !== JSON.stringify(this.state.saved?.external);
             const result = await this.persist();
             if (result.ok) await Promise.all([this.refreshExternal(), this.refreshStatuses()]);
-            return { result, endpointTurnedOn: result.ok && endpointChanged && result.value.external.enabled };
+            return result;
         } finally {
             this.state.saving = false;
         }
     }
+
+    /**
+     * Saves the external endpoint's settings on their own, so turning it on
+     * starts it at once and shows its command. Other edits still wait for Save.
+     * Returns null when the endpoint's settings didn't change.
+     */
+    public readonly applyEndpoint = (): Promise<IpcResult<AssistantSettings> | null> => {
+        // One at a time, so quick toggles are saved in the order they were made.
+        const next = this.endpointQueue.then(() => this.saveEndpoint());
+        this.endpointQueue = next.then(() => undefined, () => undefined);
+        return next;
+    };
 
     public async regenerateToken(): Promise<void> {
         this.state.external = await this.invoke(IpcChannel.ASSISTANT_EXTERNAL_REGENERATE) as ExternalEndpointStatus;
