@@ -1,56 +1,130 @@
+/* Starlight, restyled to match the home page. Values mirror the palette in Site.css. */
+
 :root {
   --sl-font: 'Inter Variable', system-ui, sans-serif;
   --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --sl-content-width: 46rem;
+
+  --orpheus-sand: #23201d;
+  --orpheus-mist: #1d222c;
+  --orpheus-sage: #1c231d;
+  --orpheus-rose: #2a1d1a;
+  --orpheus-label: #d4a75e;
 }
 
+/* Dark */
 :root,
 ::backdrop {
-  --sl-color-accent-low: #2a2310;
-  --sl-color-accent: #d9a940;
-  --sl-color-accent-high: #f3dca4;
-  --sl-color-white: #f4efe3;
-  --sl-color-gray-1: #e2dccd;
-  --sl-color-gray-2: #bcb7aa;
-  --sl-color-gray-3: #8d93a3;
-  --sl-color-gray-4: #5a6277;
-  --sl-color-gray-5: #2a3350;
-  --sl-color-gray-6: #141c33;
-  --sl-color-black: #0a1020;
+  --sl-color-accent-low: #27304a;
+  --sl-color-accent: #9fb3e6;
+  --sl-color-accent-high: #dbe3f7;
+  --sl-color-white: #ece7e0;
+  --sl-color-gray-1: #ddd7cf;
+  --sl-color-gray-2: #aca59d;
+  --sl-color-gray-3: #8b847d;
+  --sl-color-gray-4: #5f5953;
+  --sl-color-gray-5: #2a2724;
+  --sl-color-gray-6: #1a1917;
+  --sl-color-black: #151413;
 }
 
+/* Light */
 :root[data-theme='light'],
 [data-theme='light'] ::backdrop {
-  --sl-color-accent-low: #f4e6c4;
-  --sl-color-accent: #8a6113;
-  --sl-color-accent-high: #4a330a;
-  --sl-color-white: #10182c;
-  --sl-color-gray-1: #1d2539;
-  --sl-color-gray-2: #343c52;
-  --sl-color-gray-3: #555d73;
-  --sl-color-gray-4: #8b91a1;
-  --sl-color-gray-5: #d8d3c6;
-  --sl-color-gray-6: #f1ece0;
-  --sl-color-gray-7: #f8f5ee;
-  --sl-color-black: #fdfbf6;
+  --sl-color-accent-low: #dde2eb;
+  --sl-color-accent: #1b2f5e;
+  --sl-color-accent-high: #142347;
+  --sl-color-white: #1f1d1b;
+  --sl-color-gray-1: #2c2926;
+  --sl-color-gray-2: #4a4540;
+  --sl-color-gray-3: #5f5953;
+  --sl-color-gray-4: #8b847d;
+  --sl-color-gray-5: #d6cfc6;
+  --sl-color-gray-6: #efe9e1;
+  --sl-color-gray-7: #f2eee8;
+  --sl-color-black: #f8f6f3;
+
+  --orpheus-sand: #efe9e1;
+  --orpheus-mist: #e6e9ee;
+  --orpheus-sage: #e5ebe4;
+  --orpheus-rose: #f5e6e1;
+  --orpheus-label: #a77a30;
 }
 
-.sl-markdown-content h1,
-.sl-markdown-content h2,
+/* Headings: the same sans as the home page, tighter. */
+.sl-markdown-content :is(h1, h2, h3, h4),
 h1#_top {
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 h1#_top {
-  font-size: clamp(2.4rem, 4vw, 3.2rem);
+  font-size: clamp(2rem, 3.4vw, 2.5rem);
 }
 
 .sl-markdown-content h2 {
-  font-size: 2rem;
+  font-size: 1.5rem;
+}
+
+.site-title {
+  font-size: var(--sl-text-lg);
+  font-weight: 600;
 }
 
 .site-title img {
-  border-radius: 7px;
+  border-radius: 6px;
+}
+
+/* Current page in the sidebar: a soft fill instead of a solid accent block. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: var(--orpheus-sand);
+  color: var(--sl-color-white);
+  font-weight: 500;
+}
+
+.sidebar-content .group-label .large {
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+}
+
+/* Inline code: the home page's soft blue. */
+.sl-markdown-content :not(pre) > code {
+  background-color: var(--orpheus-mist);
+  color: var(--sl-color-accent);
+  border-radius: 5px;
+  border: 0;
+}
+
+/* Asides: soft panels without the thick border. */
+.starlight-aside {
+  border: 0;
+  border-radius: 10px;
+  color: var(--sl-color-white);
+}
+
+.starlight-aside--note {
+  --sl-color-asides-text-accent: var(--sl-color-accent);
+  background-color: var(--orpheus-mist);
+}
+
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--sl-color-white);
+  background-color: var(--orpheus-sage);
+}
+
+.starlight-aside--caution {
+  --sl-color-asides-text-accent: var(--orpheus-label);
+  background-color: var(--orpheus-sand);
+}
+
+.starlight-aside--danger {
+  --sl-color-asides-text-accent: #c2553a;
+  background-color: var(--orpheus-rose);
+}
+
+:root:not([data-theme='light']) .starlight-aside--danger {
+  --sl-color-asides-text-accent: #e59a8a;
 }

@@ -29,8 +29,10 @@ const ogImage = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/og.png`,
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0a1020" />
+    <meta name="theme-color" content="#f8f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151413" media="(prefers-color-scheme: dark)" />
     <script is:inline>
+      // Runs before the page draws, so there is no flash of the wrong theme. An empty value means Auto.
       try {
         const stored = localStorage.getItem('starlight-theme')
         const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches

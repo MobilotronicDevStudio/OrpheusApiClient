@@ -4,10 +4,11 @@ import { ISSUES_URL, RELEASES_URL, REPO_URL, url } from '../lib/site'
 
 <footer class="footer">
   <div class="container row">
-    <p>Orpheus API. Free and open source under the GNU GPL v3.</p>
+    <p>Orpheus. Free and open source under the GNU GPL v3.</p>
     <nav aria-label="Footer">
       <a href={url('docs/getting-started/install/')}>Docs</a>
       <a href={RELEASES_URL}>Releases</a>
+      <a href={`${REPO_URL}/security/policy`}>Security</a>
       <a href={ISSUES_URL}>Report an issue</a>
       <a href={REPO_URL}>GitHub</a>
     </nav>
@@ -17,9 +18,9 @@ import { ISSUES_URL, RELEASES_URL, REPO_URL, url } from '../lib/site'
 <style>
   .footer {
     border-top: 1px solid var(--border);
-    padding-block: 36px;
+    padding-block: 28px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13.5px;
   }
 
   .row {
@@ -27,7 +28,7 @@ import { ISSUES_URL, RELEASES_URL, REPO_URL, url } from '../lib/site'
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
   }
 
   p {
@@ -37,7 +38,7 @@ import { ISSUES_URL, RELEASES_URL, REPO_URL, url } from '../lib/site'
   nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 22px;
+    gap: 20px;
   }
 
   a {

@@ -110,42 +110,34 @@ const features = [
   {
     title: 'Versions for bodies and scripts',
     text: 'Keep Happy path, Missing field and Huge payload as named bodies on one request. Script sets work the same way.',
-    icon: 'M4 6h16M4 12h10M4 18h7',
   },
   {
     title: 'Variables you can see',
     text: 'Every {{variable}} in the URL is highlighted, and hovering shows the exact value that will be sent.',
-    icon: 'M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3',
   },
   {
     title: 'Real timing',
     text: 'DNS, TCP connect, TLS, time to first byte and transfer, measured from socket events rather than one number.',
-    icon: 'M4 18h4V9H4zM10 18h4V5h-4zM16 18h4v-6h-4z',
   },
   {
     title: 'Scripts and tests',
     text: 'Pre and post-request JavaScript in a sandbox with no network or file access, on its own thread so a slow script never freezes the app.',
-    icon: 'm8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14',
   },
   {
     title: 'Collection runner',
     text: 'Run serially with variables chaining between requests, or in parallel. Iterations, CSV or JSON data files, HTML reports.',
-    icon: 'M6 4l13 8-13 8z',
   },
   {
     title: 'Bring your collections',
     text: 'Import Postman v2, v2.1 and v3, OpenAPI 3, Swagger 2 and cURL, as JSON or YAML. Export back to Postman any time.',
-    icon: 'M12 4v11m0 0-4-4m4 4 4-4M5 20h14',
   },
   {
     title: 'Every common auth',
     text: 'Basic, Bearer, API key, NTLM and OAuth 2.0 with PKCE, inherited from the folder or collection when you want.',
-    icon: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',
   },
   {
     title: 'Code snippets',
     text: 'Copy any request as cURL, fetch, axios, Python requests, C# HttpClient, Go or Ruby.',
-    icon: 'M9 7 4 12l5 5M15 7l5 5-5 5',
   },
 ]
 
@@ -183,419 +175,652 @@ const ciRun = `- name: Run the API tests
   run: |
     orpheus explore api/Ledger.json --suite Money -e api/Local.json \\
       --preset ci --junit explore.xml`
+
+// The side index: one entry per section, in page order.
+const sections = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'assistant', label: 'The assistant' },
+  { id: 'agents', label: 'Coding agents' },
+  { id: 'features', label: 'The client' },
+  { id: 'testing', label: 'Testing' },
+  { id: 'local', label: 'Your data' },
+  { id: 'download', label: 'Download' },
+]
+
+const sent = [
+  ['POST', '/orders'],
+  ['Authorization:', 'Bearer eyJhbGciOiJIUzI1NiJ9…'],
+  ['Cookie:', 'session=9f2c41aa0be7'],
+  ['x-api-key:', 'sk_live_51Hx…'],
+]
 ---
 
 <SiteLayout
   title="Orpheus API: an API client with an assistant that does the work and never sees your secrets"
   description="Orpheus is a free, open source API client for Windows, macOS and Linux. Its assistant runs requests and collections through redacted, approved tools, on your own key, a local model or your Claude Code or Codex subscription, and your coding agent can use it from the command line. No paid tier, no account."
 >
-  <section class="hero">
-    <div class="container">
-      <div class="hero-copy">
-        <p class="eyebrow">Desktop API client for Windows, macOS and Linux</p>
-        <h1 class="display">An API client whose assistant <em>does the work</em> and never sees your secrets.</h1>
+  <div class="container layout">
+    <nav class="index" aria-label="On this page">
+      {sections.map((section, i) => <a href={`#${section.id}`} class:list={{ on: i === 0 }}>{section.label}</a>)}
+      <p class="version">
+        {release.version ?? 'Beta'}<br />Windows, macOS, Linux
+      </p>
+    </nav>
+
+    <div class="content">
+      <section id="overview" class="hero">
+        <p class="eyebrow">Desktop API client · free and open source</p>
+        <h1 class="display">An API client with an assistant that does the work and never sees your secrets.</h1>
         <p class="lead">
-          Orpheus sends requests, keeps versions of their bodies and scripts, and runs whole collections.
-          Its assistant runs them for you, explains what failed and writes the tests, on your Claude Code or Codex
-          subscription if you have one. Every secret is redacted, every run waits for you, and nothing goes to a host
-          you haven't used.
+          Orpheus sends requests, keeps versions of their bodies and scripts, and runs whole collections. Its
+          assistant runs them for you, explains what failed and writes the tests, on your Claude Code or Codex
+          subscription if you have one.
         </p>
         <div class="cta">
           <DownloadButton release={release} />
           <a class="button button-secondary" href={url('docs/getting-started/install/')}>Read the docs</a>
+          <span class="meta">No account. No paid tier.</span>
         </div>
-        <p class="meta">
-          {release.version ? `Version ${release.version}` : 'Beta'} · Free, with no paid tier · Open source · No account
-        </p>
-      </div>
-      <Screenshot
-        class="hero-shot"
-        src={assistantShot}
-        alt="Orpheus with a request open and the assistant, running on a local model, grouping the failed requests from a collection run"
-        eager
-      />
-    </div>
-  </section>
+        <Screenshot
+          class="hero-shot"
+          src={assistantShot}
+          alt="Orpheus with a request open and the assistant, running on a local model, grouping the failed requests from a collection run"
+          eager
+        />
+        <div class="facts">
+          {differences.map(point => (
+            <a href={point.href.startsWith('#') ? point.href : url(point.href)}>
+              <strong>{point.title}</strong>
+              <span>{point.text}</span>
+            </a>
+          ))}
+        </div>
+      </section>
 
-  <section id="different" class="different">
-    <div class="container">
-      <div class="section-head">
-        <p class="eyebrow">Why Orpheus</p>
-        <h2 class="display">Help that acts, <em>keys that stay yours</em>.</h2>
-      </div>
-      <div class="points pillars">
-        {differences.map((point, i) => (
-          <a class="point" href={point.href.startsWith('#') ? point.href : url(point.href)}>
-            <span class="index">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{point.title}</h3>
-            <p>{point.text}</p>
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section id="assistant" class="assistant">
-    <div class="container">
-      <div class="section-head">
+      <section id="assistant">
         <p class="eyebrow">The assistant</p>
-        <h2 class="display">Ask about your API. <em>Keep the keys.</em></h2>
+        <h2 class="display">The model gets the request, <em>never the secret.</em></h2>
         <p class="lead">
-          The assistant uses the same tools you do. It can list your collections, read a response, run a
-          request or a folder, and propose changes to requests and scripts. Every result passes through a
-          sanitizer before it leaves the app.
+          The assistant uses the same tools you do. It can list your collections, read a response, run a request or a
+          folder, and propose changes to requests and scripts. Every result passes through a sanitizer before it
+          leaves the app.
         </p>
-      </div>
-      <div class="points">
-        {assistantPoints.map((point, i) => (
-          <article class="point">
-            <span class="index">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{point.title}</h3>
-            <p>{point.text}</p>
-          </article>
-        ))}
-      </div>
-      <p class="more"><a href={url('docs/assistant/safety/')}>How the redaction and approvals work →</a></p>
-    </div>
-  </section>
+        <div class="compare">
+          <div class="side sent">
+            <p class="side-title">What you send</p>
+            {sent.map(([name, value]) => <div><span class="name">{name}</span> {value}</div>)}
+          </div>
+          <div class="side seen">
+            <p class="side-title">What the assistant sees</p>
+            {sent.map(([name, value], i) => <div><span class="name">{name}</span> {i === 0 ? value : <mark>[REDACTED]</mark>}</div>)}
+          </div>
+        </div>
+        <div class="panel sand cols">
+          {assistantPoints.map(point => (
+            <div>
+              <h3>{point.title}</h3>
+              <p>{point.text}</p>
+            </div>
+          ))}
+        </div>
+        <p class="more"><a class="link" href={url('docs/assistant/safety/')}>How the redaction and approvals work →</a></p>
+      </section>
 
-  <section id="agents" class="agents">
-    <div class="container">
-      <div class="section-head">
+      <section id="agents">
         <p class="eyebrow">Coding agents</p>
-        <h2 class="display">The agent you already use, <em>on both sides</em>.</h2>
+        <h2 class="display">The agent you already use, <em>on both sides.</em></h2>
         <p class="lead">
-          Orpheus runs Claude Code and Codex as its assistant, on your own subscription. And your coding agent,
-          whichever you use, runs Orpheus from its shell to read, send and check the collections in your project.
+          Orpheus runs Claude Code and Codex as its assistant, on your own subscription. And your coding agent, whichever
+          you use, runs Orpheus from its shell to read, send and check the collections in your project.
         </p>
-      </div>
 
-      <h3 class="group">In Orpheus: your plan powers the assistant</h3>
-      <div class="points">
-        {agentsInOrpheus.map((point, i) => (
-          <article class="point">
-            <span class="index">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{point.title}</h3>
-            <p>{point.text}</p>
-          </article>
-        ))}
-      </div>
+        <p class="group">In Orpheus: your plan powers the assistant</p>
+        <div class="panel mist cols">
+          {agentsInOrpheus.map(point => (
+            <div>
+              <h3>{point.title}</h3>
+              <p>{point.text}</p>
+            </div>
+          ))}
+        </div>
 
-      <h3 class="group">In your project: your agent uses Orpheus</h3>
-      <div class="points">
-        {agentsInProject.map((point, i) => (
-          <article class="point">
-            <span class="index">{String(i + 4).padStart(2, '0')}</span>
-            <h3>{point.title}</h3>
-            <p>{point.text}</p>
-          </article>
-        ))}
-      </div>
+        <p class="group">In your project: your agent uses Orpheus</p>
+        <div class="panel sage cols">
+          {agentsInProject.map(point => (
+            <div>
+              <h3>{point.title}</h3>
+              <p>{point.text}</p>
+            </div>
+          ))}
+        </div>
 
-      <div class="row agent-session">
-        <div class="row-copy">
-          <h2 class="display">One guide, <em>written for agents</em>.</h2>
-          <p class="lead">
-            <code>orpheus agent-guide</code> writes the instructions into <code>AGENTS.md</code> or
-            <code>CLAUDE.md</code>, from the app or the command line: which commands to use, and the rules, such as
-            never trying to recover a hidden secret. Write it again after an update and only its own part is replaced.
+        <div class="block">
+          <h3 class="block-title">One guide, written for agents.</h3>
+          <p>
+            <code>orpheus agent-guide</code> writes the instructions into <code>AGENTS.md</code> or <code>CLAUDE.md</code>,
+            from the app or the command line: which commands to use, and the rules, such as never trying to recover a
+            hidden secret. Write it again after an update and only its own part is replaced.
           </p>
+          <div class="code"><Code code={agentSession} lang="sh" theme="css-variables" /></div>
         </div>
-        <div class="code">
-          <Code code={agentSession} lang="sh" theme="css-variables" />
-        </div>
-      </div>
 
-      <p class="more">
-        <a href={url('docs/assistant/overview/#coding-clis')}>Set up Claude Code or Codex →</a>
-        <a href={url('docs/guides/command-line/#use-with-coding-agents')}>Use Orpheus from your agent →</a>
-      </p>
-    </div>
-  </section>
+        <p class="more">
+          <a class="link" href={url('docs/assistant/overview/#coding-clis')}>Set up Claude Code or Codex →</a>
+          <a class="link" href={url('docs/guides/command-line/#use-with-coding-agents')}>Use Orpheus from your agent →</a>
+        </p>
+      </section>
 
-  <section id="features" class="features">
-    <div class="container">
-      <div class="section-head">
+      <section id="features">
         <p class="eyebrow">The client</p>
-        <h2 class="display">Everything you expect, <em>done carefully</em>.</h2>
+        <h2 class="display">Everything you expect, <em>done carefully.</em></h2>
         <p class="lead">
           Built for people who test the same endpoint a dozen different ways, and want to see exactly what was sent.
         </p>
-      </div>
-      <div class="grid">
-        {features.map(feature => (
-          <article class="card">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={feature.icon} /></svg>
-            <h3>{feature.title}</h3>
-            <p>{feature.text}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
+        <dl class="features">
+          {features.map(feature => (
+            <div>
+              <dt>{feature.title}</dt>
+              <dd>{feature.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-  <section class="showcase">
-    <div class="container rows">
-      <div class="row">
-        <div class="row-copy">
-          <p class="eyebrow">Scripts and tests</p>
-          <h2 class="display">Tests that read like <em>what they check</em>.</h2>
-          <p class="lead">
-            Write checks with <code>orpheus.test</code> and <code>orpheus.expect</code>, validate a response
-            against a JSON Schema, and pass values to the next request. The editor completes the whole API as you type.
+      <section id="testing">
+        <p class="eyebrow">Testing</p>
+        <h2 class="display">From one check <em>to the whole API.</em></h2>
+
+        <div class="block">
+          <h3 class="block-title">Tests that read like what they check.</h3>
+          <p>
+            Write checks with <code>orpheus.test</code> and <code>orpheus.expect</code>, validate a response against a
+            JSON Schema, and pass values to the next request. The editor completes the whole API as you type.
           </p>
+          <div class="code"><Code code={testScript} lang="js" theme="css-variables" /></div>
+          <Screenshot src={scriptsShot} alt="A post-request script, its two passing tests on the response's Tests tab, and the timing waterfall in the console below" />
           <a class="link" href={url('docs/guides/scripts/')}>Scripts and tests guide →</a>
         </div>
-        <div class="code">
-          <Code code={testScript} lang="js" theme="css-variables" />
-        </div>
-      </div>
 
-      <Screenshot src={scriptsShot} alt="A post-request script, its two passing tests on the response's Tests tab, and the timing waterfall in the console below" />
-
-      <div class="row reverse">
-        <div class="row-copy">
-          <p class="eyebrow">Collection runner</p>
-          <h2 class="display">Run the whole thing, <em>then ask why</em>.</h2>
-          <p class="lead">
-            Run a collection or a folder, serially or in parallel, with iterations and data files. When something
-            fails, hand the run to the assistant and get the failures grouped with a likely cause.
+        <div class="block">
+          <h3 class="block-title">Run the whole thing, then ask why.</h3>
+          <p>
+            Run a collection or a folder, serially or in parallel, with iterations and data files. When something fails,
+            hand the run to the assistant and get the failures grouped with a likely cause.
           </p>
+          <Screenshot src={runnerShot} alt="The collection runner with seven passed and two failed requests" />
           <a class="link" href={url('docs/guides/runner/')}>Collection runner guide →</a>
         </div>
-        <Screenshot src={runnerShot} alt="The collection runner with seven passed and two failed requests" chrome={false} sizes="(max-width: 1000px) 100vw, 680px" />
-      </div>
 
-      <div class="row">
-        <div class="row-copy">
-          <p class="eyebrow">Body versions</p>
-          <h2 class="display">One request, <em>every case</em>.</h2>
-          <p class="lead">
-            Keep the happy path and the edge cases side by side on the same request, and switch between them from
-            a dropdown instead of commenting JSON in and out.
+        <div class="block">
+          <h3 class="block-title">One request, every case.</h3>
+          <p>
+            Keep the happy path and the edge cases side by side on the same request, and switch between them from a
+            dropdown instead of commenting JSON in and out.
           </p>
+          <Screenshot class="narrow" src={bodiesShot} sizes="(max-width: 700px) 100vw, 620px" alt="The body version picker on a Create order request showing three named bodies" />
           <a class="link" href={url('docs/guides/body-versions/')}>Body versions guide →</a>
         </div>
-        <Screenshot src={bodiesShot} alt="The body version picker on a Create order request showing three named bodies" chrome={false} sizes="(max-width: 1000px) 100vw, 680px" />
-      </div>
 
-      <div class="row reverse">
-        <div class="row-copy">
-          <p class="eyebrow">Execution plans</p>
-          <h2 class="display">Save the scenario, <em>not just the collection</em>.</h2>
-          <p class="lead">
-            A plan runs the requests and folders you pick, in the order you set, with its own settings, variables
-            and data. Keep a smoke test, a full regression and one scenario per customer next to each other. Orpheus
-            warns you when a step uses a variable that only a later step sets.
-          </p>
-          <a class="link" href={url('docs/guides/execution-plans/')}>Execution plans guide →</a>
+        <div class="block two">
+          <div>
+            <h3 class="block-title">Save the scenario, not just the collection.</h3>
+            <p>
+              A plan runs the requests and folders you pick, in the order you set, with its own settings, variables and
+              data. Orpheus warns you when a step uses a variable that only a later step sets.
+            </p>
+            <a class="link" href={url('docs/guides/execution-plans/')}>Execution plans guide →</a>
+          </div>
+          <div class="card">
+            <p class="card-head"><strong>Smoke test</strong><span>Serial · 2 iterations · 5 steps</span></p>
+            <ol class="steps">
+              {planSteps.map(step => (
+                <li>
+                  <span class="kind">{step.kind === 'folder' ? 'Folder' : 'Request'}</span>
+                  <span class="step-name">{step.name}</span>
+                  {step.times && <span class="tag">× {step.times}</span>}
+                  {step.note && <span class="tag">{step.note}</span>}
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
-        <div class="panel">
-          <p class="panel-head"><strong>Smoke test</strong><span>Serial · 2 iterations · 5 steps</span></p>
-          <ol class="steps">
-            {planSteps.map(step => (
-              <li>
-                <span class="kind">{step.kind === 'folder' ? 'Folder' : 'Request'}</span>
-                <span class="step-name">{step.name}</span>
-                {step.times && <span class="tag">× {step.times}</span>}
-                {step.note && <span class="tag">{step.note}</span>}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
 
-      <div class="row">
-        <div class="row-copy">
-          <p class="eyebrow">Invariant testing</p>
-          <h2 class="display">Find the bugs <em>nobody wrote a test for</em>.</h2>
-          <p class="lead">
-            Write rules that must always hold, such as "money is never created or destroyed". Orpheus sends random
-            sequences of your requests with awkward values, checks the rules after every step, and cuts a failure
-            down to the shortest sequence that still breaks it. It only runs against environments you allowed.
-          </p>
-          <a class="link" href={url('docs/guides/invariant-testing/')}>Invariant testing guide →</a>
+        <div class="block two">
+          <div>
+            <h3 class="block-title">Find the bugs nobody wrote a test for.</h3>
+            <p>
+              Write rules that must always hold, such as "money is never created or destroyed". Orpheus sends random
+              sequences of your requests with awkward values, checks the rules after every step, and cuts a failure down
+              to the shortest sequence that still breaks it. It only runs against environments you allowed.
+            </p>
+            <a class="link" href={url('docs/guides/invariant-testing/')}>Invariant testing guide →</a>
+          </div>
+          <div class="card">
+            <p class="card-head broken"><strong>Broken: money is never created or destroyed</strong></p>
+            <p class="card-detail">Expected 37590 to be 24440. Reproducible: broke 3 of 3 replays.</p>
+            <ol class="steps numbered">
+              {brokenSequence.map(step => <li><span class="step-name">{step}</span></li>)}
+            </ol>
+          </div>
         </div>
-        <div class="panel">
-          <p class="panel-head broken"><strong>Broken: money is never created or destroyed</strong></p>
-          <p class="panel-detail">Expected 37590 to be 24440. Reproducible: broke 3 of 3 replays.</p>
-          <ol class="steps numbered">
-            {brokenSequence.map(step => <li><span class="step-name">{step}</span></li>)}
-          </ol>
-          <p class="panel-foot">Nobody writes a test for a transfer to the same account. The explorer tries it because it reuses values on purpose.</p>
-        </div>
-      </div>
 
-      <div class="row reverse">
-        <div class="row-copy">
-          <p class="eyebrow">Command line</p>
-          <h2 class="display">The same runs, <em>in CI</em>.</h2>
-          <p class="lead">
-            One executable runs collections, plans and invariant suites without the app, with exit codes, JUnit
-            reports and secrets from your CI's variables.
+        <div class="block">
+          <h3 class="block-title">The same runs, in CI.</h3>
+          <p>
+            One executable runs collections, plans and invariant suites without the app, with exit codes, JUnit reports
+            and secrets from your CI's variables.
           </p>
+          <div class="code"><Code code={ciRun} lang="yaml" theme="css-variables" /></div>
           <a class="link" href={url('docs/guides/command-line/#in-github-actions')}>Command line guide →</a>
         </div>
-        <div class="code">
-          <Code code={ciRun} lang="yaml" theme="css-variables" />
-        </div>
-      </div>
-    </div>
-  </section>
+      </section>
 
-  <section id="local" class="local">
-    <div class="container local-grid">
-      <div>
-        <p class="eyebrow">Local first</p>
+      <section id="local">
+        <p class="eyebrow">Your data</p>
         <h2 class="display">Your files. <em>Your machine.</em></h2>
-      </div>
-      <ul>
-        <li><strong>No account, no cloud sync.</strong> Orpheus runs entirely on your computer.</li>
-        <li><strong>Plain files.</strong> Collections and environments are JSON you can keep in git.</li>
-        <li><strong>Requests go out from the app.</strong> Not through a proxy, which is what makes NTLM and per-request TLS settings work.</li>
-        <li><strong>Free, all of it.</strong> No paid tier and nothing held back for one.</li>
-        <li><strong>Open source.</strong> Licensed under the GNU GPL v3. Read it, build it, change it.</li>
-      </ul>
-    </div>
-  </section>
+        <ul class="local">
+          <li><strong>No account, no cloud sync.</strong> Orpheus runs entirely on your computer.</li>
+          <li><strong>Plain files.</strong> Collections and environments are JSON you can keep in git.</li>
+          <li><strong>Requests go out from the app.</strong> Not through a proxy, which is what makes NTLM and per-request TLS settings work.</li>
+          <li><strong>Free, all of it.</strong> No paid tier and nothing held back for one.</li>
+          <li><strong>Open source.</strong> Licensed under the GNU GPL v3. Read it, build it, change it.</li>
+        </ul>
+      </section>
 
-  <section id="download" class="download">
-    <div class="container">
-      <div class="section-head">
+      <section id="download">
         <p class="eyebrow">Download</p>
         <h2 class="display">Get Orpheus.</h2>
         <p class="lead">
-          {release.version ? `Version ${release.version}.` : 'Beta builds.'} Installers are not signed yet, so your
-          system will ask you to confirm the first time you open it.
+          {release.version ? `Version ${release.version}.` : 'Beta builds.'} Installers are not signed yet, so your system
+          will ask you to confirm the first time you open it.
         </p>
-      </div>
-      <div class="platforms">
-        <a class="platform" href={release.downloads.windows}>
-          <h3>Windows</h3>
-          <p>Installer for Windows 10 and 11, x64.</p>
-          <span>If SmartScreen appears, choose More info, then Run anyway.</span>
-        </a>
-        <a class="platform" href={release.downloads.mac}>
-          <h3>macOS</h3>
-          <p>Disk image for Apple Silicon and Intel Macs.</p>
-          <span>The first time, right-click the app and choose Open.</span>
-        </a>
-        <a class="platform" href={release.downloads.linux}>
-          <h3>Linux</h3>
-          <p>AppImage, x86_64.</p>
-          <span>Make it executable with <code>chmod +x</code>, then run it.</span>
-        </a>
-      </div>
-      <p class="more">
-        <a href={release.pageUrl}>All releases and release notes →</a>
-        <a href={REPO_URL}>Build it from source →</a>
-      </p>
+        <div class="platforms">
+          <a class="platform" href={release.downloads.windows}>
+            <strong>Windows</strong>
+            <span>Installer for Windows 10 and 11, x64.</span>
+            <small>If SmartScreen appears, choose More info, then Run anyway.</small>
+          </a>
+          <a class="platform" href={release.downloads.mac}>
+            <strong>macOS</strong>
+            <span>Disk image for Apple Silicon and Intel Macs.</span>
+            <small>The first time, right-click the app and choose Open.</small>
+          </a>
+          <a class="platform" href={release.downloads.linux}>
+            <strong>Linux</strong>
+            <span>AppImage, x86_64.</span>
+            <small>Make it executable with <code>chmod +x</code>, then run it.</small>
+          </a>
+        </div>
+        <p class="more">
+          <a class="link" href={release.pageUrl}>All releases and release notes →</a>
+          <a class="link" href={REPO_URL}>Build it from source →</a>
+        </p>
+      </section>
     </div>
-  </section>
+  </div>
 </SiteLayout>
 
+<script>
+  // Highlight the section currently in view in the side index.
+  const links = new Map<string, HTMLAnchorElement>()
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.index a')) {
+    links.set(link.hash.slice(1), link)
+  }
+  const observer = new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        for (const link of links.values()) link.classList.remove('on')
+        links.get(entry.target.id)?.classList.add('on')
+      }
+    },
+    { rootMargin: '-30% 0px -60% 0px' },
+  )
+  for (const id of links.keys()) {
+    const section = document.getElementById(id)
+    if (section) observer.observe(section)
+  }
+</script>
+
 <style>
-  .hero {
-    padding-top: clamp(56px, 9vw, 104px);
-    padding-bottom: clamp(56px, 8vw, 96px);
-    background:
-      radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 70%),
-      var(--bg);
+  .layout {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 64px;
   }
 
-  .hero-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    max-width: 860px;
-    margin: 0 auto clamp(48px, 7vw, 80px);
-    text-align: center;
+  .index {
+    position: sticky;
+    top: calc(var(--header) + 40px);
+    align-self: start;
+    padding-top: 72px;
+    font-size: 13.5px;
+  }
+
+  .index a {
+    display: block;
+    padding: 5px 0 5px 12px;
+    border-left: 1px solid var(--border-strong);
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .index a:hover {
+    color: var(--text);
+  }
+
+  .index a.on {
+    padding-left: 11px;
+    border-left: 2px solid var(--accent);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .version {
+    margin: 22px 0 0;
+    padding-left: 12px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .content {
+    max-width: 900px;
+  }
+
+  section {
+    padding-block: 72px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  section:last-child {
+    border-bottom: 0;
+  }
+
+  section > .display {
+    font-size: clamp(28px, 3.4vw, 34px);
+    margin-bottom: 14px;
+    max-width: 20em;
+  }
+
+  section > .lead {
+    max-width: 38em;
   }
 
   .hero h1 {
-    font-size: clamp(44px, 7.2vw, 84px);
-    margin-bottom: 24px;
-  }
-
-  .hero .lead {
-    max-width: 660px;
+    font-size: clamp(36px, 5vw, 52px);
+    line-height: 1.07;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+    max-width: 15em;
   }
 
   .cta {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    align-items: center;
     gap: 12px;
-    margin-top: 34px;
+    margin-top: 30px;
   }
 
   .meta {
-    margin: 18px 0 0;
+    margin-left: 6px;
     color: var(--muted);
+    font-size: 13px;
+  }
+
+  .hero :global(.hero-shot) {
+    margin-top: 48px;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0 24px;
+    margin-top: 36px;
+    border-top: 1px solid var(--border);
+  }
+
+  .facts a {
+    display: block;
+    padding-top: 20px;
+    text-decoration: none;
+  }
+
+  .facts strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .facts a:hover strong {
+    color: var(--accent);
+  }
+
+  .facts span {
+    color: var(--text-soft);
     font-size: 14px;
   }
 
-  .points {
+  .compare {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--border);
-    border-left: 1px solid var(--border);
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 30px;
   }
 
-  .point {
-    padding: 30px 28px 34px;
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+  .side {
+    padding: 18px 20px;
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
   }
 
-  .different {
-    border-top: 1px solid var(--border);
+  .side-title {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
   }
 
-  .points.pillars {
-    grid-template-columns: repeat(4, 1fr);
+  .sent {
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .seen {
+    background: var(--mist);
+  }
+
+  .name {
+    color: var(--muted);
+  }
+
+  mark {
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
   .panel {
-    padding: 24px 26px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--code-bg);
-    color: #e6e1d3;
-    box-shadow: var(--shadow);
+    margin-top: 16px;
+    padding: 30px 32px;
+    border-radius: 14px;
   }
 
-  .panel-head {
+  .panel.sand {
+    background: var(--sand);
+  }
+
+  .panel.mist {
+    background: var(--mist);
+  }
+
+  .panel.sage {
+    background: var(--sage);
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px 30px;
+  }
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+
+  .cols p {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 14.5px;
+  }
+
+  .group {
+    margin: 36px 0 0;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 26px;
+    margin: 26px 0 0;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 40px;
+    margin: 30px 0 0;
+  }
+
+  .features div {
+    padding: 18px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .features dt {
+    font-weight: 600;
+    font-size: 15.5px;
+  }
+
+  .features dd {
+    margin: 4px 0 0;
+    color: var(--text-soft);
+    font-size: 14.5px;
+  }
+
+  .block {
+    display: grid;
+    gap: 16px;
+    margin-top: 48px;
+  }
+
+  .block > p,
+  .block > div > p {
+    margin: 0;
+    max-width: 40em;
+    color: var(--text-soft);
+  }
+
+  .block .link {
+    justify-self: start;
+  }
+
+  /* A close-up screenshot: shown smaller so it is not blown up next to the full-window ones. */
+  .block :global(.narrow) {
+    max-width: 620px;
+  }
+
+  .block-title {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: -0.01em;
+  }
+
+  .block.two {
+    grid-template-columns: 1fr 1.1fr;
+    align-items: start;
+    gap: 36px;
+  }
+
+  .block.two > div:first-child {
+    display: grid;
+    gap: 14px;
+  }
+
+  .code {
+    --astro-code-foreground: #e9e5df;
+    --astro-code-background: var(--code-bg);
+    --astro-code-token-keyword: #d4a75e;
+    --astro-code-token-string: #9ccf9a;
+    --astro-code-token-string-expression: #9ccf9a;
+    --astro-code-token-constant: #e59a8a;
+    --astro-code-token-function: #9fb3e6;
+    --astro-code-token-parameter: #e9e5df;
+    --astro-code-token-punctuation: #8b847d;
+    --astro-code-token-comment: #7f7870;
+    --astro-code-token-link: #9fb3e6;
+  }
+
+  .code :global(pre) {
+    margin: 0;
+    padding: 20px 22px;
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius);
+    background: var(--code-bg) !important;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+
+  .card {
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .card-head {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 6px 16px;
-    margin: 0 0 16px;
-    font-size: 16px;
+    gap: 4px 14px;
+    margin: 0 0 14px;
+    font-size: 14.5px;
   }
 
-  .panel-head span,
-  .panel-detail,
-  .panel-foot {
-    color: #9aa1b2;
-    font-size: 14px;
+  .card-head span,
+  .card-detail {
+    color: var(--muted);
+    font-size: 13px;
   }
 
-  .panel-head.broken strong {
-    color: #f0a37a;
+  .card-head.broken strong {
+    color: #b3492f;
   }
 
-  .panel-detail {
-    margin: -8px 0 16px;
+  :global([data-theme='dark']) .card-head.broken strong {
+    color: #e59a8a;
   }
 
-  .panel-foot {
-    margin: 16px 0 0;
+  .card-detail {
+    margin: -6px 0 14px;
   }
 
   .steps {
     display: grid;
-    gap: 8px;
+    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -605,27 +830,27 @@ const ciRun = `- name: Run the API tests
   .steps li {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border: 1px solid #262c3d;
+    gap: 10px;
+    padding: 8px 12px;
     border-radius: 8px;
+    background: var(--bg-soft);
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 12.5px;
     counter-increment: step;
   }
 
   .steps li::before {
     content: counter(step);
-    color: #e3b65a;
+    color: var(--muted);
     min-width: 1ch;
   }
 
   .kind {
     min-width: 7ch;
-    color: #8fbcf2;
-    font-size: 12px;
+    color: var(--accent);
+    font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
   }
 
   .step-name {
@@ -633,289 +858,110 @@ const ciRun = `- name: Run the API tests
   }
 
   .tag {
-    padding: 2px 8px;
+    padding: 1px 8px;
     border-radius: 999px;
-    background: #2a2310;
-    color: #e3b65a;
-    font-size: 12px;
-  }
-
-  .agents {
-    background: var(--bg-soft);
-    border-block: 1px solid var(--border);
-  }
-
-  .group {
-    margin: 40px 0 16px;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .agent-session {
-    margin-top: clamp(48px, 6vw, 72px);
-  }
-
-  a.point {
-    color: inherit;
-    text-decoration: none;
-    transition: background-color 0.15s;
-  }
-
-  a.point:hover {
-    background: var(--bg-soft);
-  }
-
-  a.point:hover h3 {
-    color: var(--accent);
-  }
-
-  .index {
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 13px;
-  }
-
-  h3 {
-    margin: 12px 0 8px;
-    font-size: 18px;
-    font-weight: 620;
-    letter-spacing: -0.01em;
-  }
-
-  .point p,
-  .card p {
-    margin: 0;
+    background: var(--sand);
     color: var(--text-soft);
-    font-size: 15px;
-  }
-
-  .more {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 28px;
-    margin: 32px 0 0;
-  }
-
-  .more a,
-  .link {
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .more a:hover,
-  .link:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-
-  .features {
-    background: var(--bg-soft);
-    border-block: 1px solid var(--border);
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-
-  .card {
-    padding: 26px 24px 28px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-
-  .card svg {
-    width: 26px;
-    height: 26px;
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .rows {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(64px, 9vw, 120px);
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: 5fr 7fr;
-    gap: clamp(32px, 5vw, 64px);
-    align-items: center;
-  }
-
-  .row > * {
-    min-width: 0;
-  }
-
-  .row.reverse {
-    grid-template-columns: 7fr 5fr;
-  }
-
-  .row.reverse > :first-child {
-    order: 2;
-  }
-
-  .row h2 {
-    font-size: clamp(34px, 4vw, 46px);
-    margin-bottom: 16px;
-  }
-
-  .row .lead {
-    margin-bottom: 22px;
-  }
-
-  .row-copy code,
-  .platform code {
-    font-family: var(--font-mono);
-    font-size: 0.88em;
-    padding: 2px 6px;
-    border-radius: 6px;
-    background: var(--accent-bg);
-  }
-
-  .code {
-    --astro-code-foreground: #e6e1d3;
-    --astro-code-background: var(--code-bg);
-    --astro-code-token-keyword: #e3b65a;
-    --astro-code-token-string: #9fd3a8;
-    --astro-code-token-string-expression: #9fd3a8;
-    --astro-code-token-constant: #f0a37a;
-    --astro-code-token-function: #8fbcf2;
-    --astro-code-token-parameter: #e6e1d3;
-    --astro-code-token-punctuation: #8d93a3;
-    --astro-code-token-comment: #6f7890;
-    --astro-code-token-link: #8fbcf2;
-  }
-
-  .code :global(pre) {
-    margin: 0;
-    padding: 26px 28px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--code-bg) !important;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.7;
-    overflow-x: auto;
-    box-shadow: var(--shadow);
+    font-size: 11.5px;
   }
 
   .local {
-    background: var(--navy);
-    color: #f1ecdf;
-  }
-
-  .local .eyebrow,
-  .local em {
-    color: var(--gold);
-  }
-
-  .local-grid {
     display: grid;
-    grid-template-columns: 5fr 7fr;
-    gap: clamp(32px, 6vw, 80px);
-    align-items: start;
-  }
-
-  .local h2 {
-    font-size: clamp(40px, 5vw, 60px);
-  }
-
-  .local ul {
-    display: grid;
-    gap: 22px;
-    margin: 0;
+    margin: 30px 0 0;
     padding: 0;
     list-style: none;
-    font-size: 17px;
-    color: #c9c6bd;
+    color: var(--text-soft);
   }
 
   .local li {
-    padding-bottom: 22px;
-    border-bottom: 1px solid rgb(255 255 255 / 10%);
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
   }
 
   .local strong {
-    color: #f1ecdf;
+    color: var(--text);
     font-weight: 600;
   }
 
   .platforms {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    gap: 14px;
+    margin-top: 30px;
   }
 
   .platform {
-    display: block;
-    padding: 28px;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 22px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
     text-decoration: none;
-    transition: border-color 0.15s ease, transform 0.15s ease;
+    transition: border-color 0.15s ease;
   }
 
   .platform:hover {
     border-color: var(--accent);
-    transform: translateY(-2px);
   }
 
-  .platform h3 {
-    margin-top: 0;
-    font-family: var(--font-serif);
-    font-size: 30px;
-    font-weight: 400;
-  }
-
-  .platform p {
-    margin: 0 0 14px;
-    color: var(--text-soft);
+  .platform strong {
+    font-size: 17px;
+    font-weight: 600;
   }
 
   .platform span {
+    color: var(--text-soft);
+    font-size: 14.5px;
+  }
+
+  .platform small {
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13px;
   }
 
   @media (max-width: 1000px) {
-    .grid {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .index {
+      display: none;
+    }
+
+    .content {
+      max-width: none;
+    }
+
+    .facts {
       grid-template-columns: repeat(2, 1fr);
     }
 
-    .points,
-    .points.pillars {
+    .cols {
       grid-template-columns: repeat(2, 1fr);
     }
 
-    .row,
-    .row.reverse,
-    .local-grid {
+    .block.two {
       grid-template-columns: 1fr;
-    }
-
-    .row.reverse > :first-child {
-      order: 0;
     }
   }
 
   @media (max-width: 640px) {
-    .grid,
-    .points,
-    .points.pillars,
+    section {
+      padding-block: 52px;
+    }
+
+    .facts,
+    .cols,
+    .compare,
+    .features,
     .platforms {
       grid-template-columns: 1fr;
+    }
+
+    .panel {
+      padding: 24px;
     }
   }
 </style>

@@ -1,0 +1,107 @@
+---
+// Light, Dark or Auto (follow the system). Stored under Starlight's own key and in its format,
+// with Auto as an empty string, so the home page and the docs always share one choice.
+const options = [
+  { value: 'light', label: 'Light', icon: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' },
+  { value: 'dark', label: 'Dark', icon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z' },
+  { value: 'auto', label: 'Auto', icon: 'M4 5h16v11H4zM9 20h6M12 16v4' },
+]
+---
+
+<div class="theme-select" role="radiogroup" aria-label="Colour theme">
+  {options.map(option => (
+    <button type="button" role="radio" aria-checked="false" data-theme-option={option.value} title={option.label}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={option.icon} /></svg>
+      <span class="visually-hidden">{option.label}</span>
+    </button>
+  ))}
+</div>
+
+<script>
+  type Theme = 'light' | 'dark' | 'auto'
+  const KEY = 'starlight-theme'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+
+  function load(): Theme {
+    try {
+      const stored = localStorage.getItem(KEY)
+      return stored === 'light' || stored === 'dark' ? stored : 'auto'
+    } catch {
+      return 'auto'
+    }
+  }
+
+  function apply(theme: Theme): void {
+    const dark = theme === 'auto' ? system.matches : theme === 'dark'
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-option]')) {
+      button.setAttribute('aria-checked', String(button.dataset.themeOption === theme))
+    }
+  }
+
+  function choose(theme: Theme): void {
+    try {
+      localStorage.setItem(KEY, theme === 'auto' ? '' : theme)
+    } catch {}
+    apply(theme)
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-option]')) {
+    button.addEventListener('click', () => choose(button.dataset.themeOption as Theme))
+  }
+  system.addEventListener('change', () => {
+    if (load() === 'auto') apply('auto')
+  })
+  apply(load())
+</script>
+
+<style>
+  .theme-select {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--text);
+  }
+
+  button[aria-checked='true'] {
+    background: var(--sand);
+    color: var(--text);
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>
