@@ -8,10 +8,10 @@ If you already use an AI assistant in your editor, it can use Orpheus too. Orphe
 ## Turn it on
 
 1. Open **Assistant settings**.
-2. On the **Connect other AI tools** tab, turn on **Allow connections**.
-3. Copy the command or the JSON configuration shown, and add it to your tool.
+2. On the **Connect other AI tools** tab, turn on **Allow connections**. The server starts at once, without needing **Save**.
+3. Copy the command or the JSON configuration shown, and add it to your tool. Both include the access token.
 
-The server listens on `http://127.0.0.1:47319/mcp` by default. You can change the port. It only runs while Orpheus is open.
+The server listens on `http://127.0.0.1:47319/mcp` by default. You can change the port; the new one applies when you leave the field, and the command updates with it. It only runs while Orpheus is open.
 
 ## Who can connect
 

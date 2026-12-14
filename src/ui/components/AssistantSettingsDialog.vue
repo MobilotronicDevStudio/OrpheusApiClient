@@ -149,14 +149,25 @@ async function recheckCli(): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  const { result, endpointTurnedOn } = await form.save()
+  const result = await form.save()
   if (!result.ok) {
     toast.error(result.error)
     return
   }
   emit('saved', result.value)
-  // Stay open after turning the endpoint on, so its command can be copied.
-  if (!endpointTurnedOn) visible.value = false
+  visible.value = false
+}
+
+async function applyEndpoint(): Promise<void> {
+  const result = await form.applyEndpoint()
+  if (result && !result.ok) toast.error(result.error)
+  if (result?.ok) emit('saved', result.value)
+}
+
+function setEndpointEnabled(enabled: boolean): void {
+  if (!form.draft) return
+  form.draft.external.enabled = enabled
+  void applyEndpoint()
 }
 
 async function regenerateToken(): Promise<void> {
@@ -327,12 +338,15 @@ async function copy(text: string | undefined): Promise<void> {
           <n-text depth="3" class="hint">{{ t('assistant.external.hint') }}</n-text>
           <n-space align="center" justify="space-between" class="block">
             <n-space align="center" :size="8">
-              <n-switch v-model:value="form.draft.external.enabled" size="small" />
+              <n-switch :value="form.draft.external.enabled" size="small" @update:value="setEndpointEnabled" />
               <n-text>{{ t('assistant.external.enable') }}</n-text>
             </n-space>
             <n-space align="center" :size="6">
               <n-text depth="3">{{ t('assistant.external.port') }}</n-text>
-              <n-input-number v-model:value="form.draft.external.port" :min="1024" :max="65535" :show-button="false" size="small" style="width: 90px" />
+              <n-input-number
+                v-model:value="form.draft.external.port" :min="1024" :max="65535" :show-button="false" size="small" style="width: 90px"
+                @blur="applyEndpoint" @keyup.enter="applyEndpoint"
+              />
             </n-space>
           </n-space>
 
