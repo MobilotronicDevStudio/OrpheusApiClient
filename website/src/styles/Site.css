@@ -1,46 +1,53 @@
 :root {
-  --navy: #0f2047;
-  --gold: #d9a940;
-
-  --bg: #fbf8f1;
-  --bg-soft: #f4efe3;
+  --bg: #f8f6f3;
+  --bg-soft: #f2eee8;
   --surface: #ffffff;
-  --text: #121a2e;
-  --text-soft: #4a5268;
-  --muted: #6d7488;
-  --border: #e5dfd0;
-  --border-strong: #d3cbb7;
-  --accent: #8a6113;
-  --accent-bg: #f6ead0;
-  --button-bg: #121a2e;
-  --button-text: #fbf8f1;
-  --shadow: 0 1px 2px rgb(18 26 46 / 6%), 0 12px 40px -12px rgb(18 26 46 / 18%);
-  --code-bg: #0e1528;
+  --sand: #efe9e1;
+  --mist: #e6e9ee;
+  --sage: #e5ebe4;
+  --text: #1f1d1b;
+  --text-soft: #5f5953;
+  --muted: #8b847d;
+  --border: #e5dfd7;
+  --border-strong: #d6cfc6;
+  --accent: #1b2f5e;
+  --accent-soft: #d3d9e4;
+  --label: #a77a30;
+  --button-bg: #1b2f5e;
+  --button-text: #ffffff;
+  --code-bg: #1c1b1a;
+  --code-border: #1c1b1a;
+  --shadow: 0 1px 2px rgb(31 29 27 / 5%), 0 20px 50px -24px rgb(31 29 27 / 25%);
 
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
 
-  --radius: 14px;
-  --page: 1180px;
+  --radius: 12px;
+  --page: 1160px;
+  --header: 60px;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #0a1020;
-  --bg-soft: #0e1528;
-  --surface: #111a30;
-  --text: #f1ecdf;
-  --text-soft: #c2c3c6;
-  --muted: #8d93a3;
-  --border: #1d2741;
-  --border-strong: #2b3756;
-  --accent: #e3b65a;
-  --accent-bg: #2a2310;
-  --button-bg: #f1ecdf;
-  --button-text: #0a1020;
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 24px 60px -20px rgb(0 0 0 / 60%);
-  --code-bg: #0b1222;
+  --bg: #151413;
+  --bg-soft: #1a1917;
+  --surface: #1d1b19;
+  --sand: #23201d;
+  --mist: #1d222c;
+  --sage: #1c231d;
+  --text: #ece7e0;
+  --text-soft: #aca59d;
+  --muted: #7f7870;
+  --border: #2a2724;
+  --border-strong: #3a3632;
+  --accent: #9fb3e6;
+  --accent-soft: #27304a;
+  --label: #d4a75e;
+  --button-bg: #33508f;
+  --button-text: #ffffff;
+  --code-bg: #0e0d0c;
+  --code-border: #2a2724;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 24px 60px -24px rgb(0 0 0 / 70%);
   color-scheme: dark;
 }
 
@@ -53,6 +60,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header) + 16px);
 }
 
 body {
@@ -61,7 +69,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -76,6 +84,16 @@ a {
   color: inherit;
 }
 
+/* Inline code only. Code blocks (pre > code) keep their own highlighting. */
+:not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--mist);
+  color: var(--accent);
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -83,40 +101,36 @@ a {
 }
 
 .container {
-  width: min(100% - 32px, var(--page));
+  width: min(100% - 48px, var(--page));
   margin-inline: auto;
 }
 
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 18px;
-  color: var(--accent);
+  margin: 0 0 10px;
+  color: var(--label);
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .display {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
+/* The second half of a headline, in the softer text colour. */
 .display em {
-  color: var(--accent);
+  font-style: normal;
+  color: var(--text-soft);
 }
 
 .lead {
   margin: 0;
   color: var(--text-soft);
-  font-size: clamp(17px, 1.6vw, 19px);
-  line-height: 1.65;
+  font-size: clamp(17px, 1.5vw, 19px);
+  line-height: 1.6;
   text-wrap: pretty;
 }
 
@@ -124,20 +138,16 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 0 20px;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 9px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.button:hover {
-  transform: translateY(-1px);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .button-primary {
@@ -145,33 +155,35 @@ a {
   color: var(--button-text);
 }
 
+.button-primary:hover {
+  background: color-mix(in srgb, var(--button-bg) 88%, black);
+}
+
 .button-secondary {
   border-color: var(--border-strong);
+  background: var(--surface);
   color: var(--text);
 }
 
 .button-secondary:hover {
-  border-color: var(--text-soft);
+  border-color: var(--muted);
 }
 
 .button svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   flex: none;
 }
 
-section {
-  padding-block: clamp(72px, 10vw, 128px);
+.link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
 }
 
-.section-head {
-  max-width: 720px;
-  margin-bottom: clamp(40px, 6vw, 64px);
-}
-
-.section-head h2 {
-  font-size: clamp(38px, 5vw, 56px);
-  margin-bottom: 18px;
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
