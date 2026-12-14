@@ -2,12 +2,13 @@
  * The main process: creates the app's services once, hands each IPC host the
  * ones it routes to, and opens the window.
  */
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, nativeTheme } from 'electron';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { MAIN_DIST } from './constant';
 import { MainWindow } from './window';
+import { Appearance } from './appearance';
 import { DataFolder } from './storage/dataFolder';
 import { DataFile } from './storage/dataFile';
 import { ScriptHost } from './scripting/scriptHost';
@@ -34,7 +35,8 @@ const PRIVATE_FILE = 0o600;
 
 const userData = app.getPath('userData');
 const data = new DataFolder(path.join(userData, 'data'));
-const mainWindow = new MainWindow();
+const appearance = new Appearance(new DataFile(data, 'appearance.json'), nativeTheme);
+const mainWindow = new MainWindow(appearance);
 // The script worker is bundled next to the main entry.
 const scripts = new ScriptHost(() => new Worker(path.join(MAIN_DIST, 'scriptWorker.js')));
 
@@ -81,6 +83,7 @@ app.on('activate', () => {
 });
 
 app.whenReady().then(() => {
+  appearance.apply();
   mainWindow.open();
   // Secure storage, which the assistant's keys and token need, is only available from here.
   assistant.start().catch(error => console.error('Assistant services failed to start:', error));

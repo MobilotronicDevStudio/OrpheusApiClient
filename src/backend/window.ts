@@ -2,6 +2,7 @@ import { BrowserWindow, Menu, app, session } from 'electron';
 import path from 'node:path';
 import { VITE_DEV_SERVER_URL, RENDERER_DIST, VITE_PUBLIC, PRELOAD_DIST } from './constant';
 import { IpcChannel } from '../shared/types/ipc';
+import type { Appearance, AppTheme } from './appearance';
 
 /** How long to wait for the renderer's close verdict before giving up on it. */
 const CLOSE_CONFIRM_TIMEOUT_MS = 5_000;
@@ -13,6 +14,7 @@ const CLOSE_CONFIRM_TIMEOUT_MS = 5_000;
  */
 export class MainWindow {
   //#region private
+  private readonly appearance: Appearance;
   private window: BrowserWindow | null = null;
 
   /**
@@ -23,7 +25,16 @@ export class MainWindow {
 
   private closeFallbackTimer: NodeJS.Timeout | undefined;
 
-  private static menu(window: BrowserWindow): Electron.MenuItemConstructorOptions[] {
+  private static themeItem(appearance: Appearance, label: string, theme: AppTheme): Electron.MenuItemConstructorOptions {
+    return {
+      label,
+      type: 'radio',
+      checked: appearance.theme === theme,
+      click: () => appearance.set(theme),
+    };
+  }
+
+  private static menu(window: BrowserWindow, appearance: Appearance): Electron.MenuItemConstructorOptions[] {
     return [
       {
         label: 'File',
@@ -59,6 +70,14 @@ export class MainWindow {
       {
         label: 'Settings',
         submenu: [
+          {
+            label: 'Theme',
+            submenu: [
+              MainWindow.themeItem(appearance, 'Light', 'light'),
+              MainWindow.themeItem(appearance, 'Dark', 'dark'),
+              MainWindow.themeItem(appearance, 'System', 'system'),
+            ]
+          },
           {
             label: 'Language',
             submenu: [
@@ -132,6 +151,12 @@ export class MainWindow {
   }
   //#endregion
 
+  //#region constructor
+  constructor(appearance: Appearance) {
+    this.appearance = appearance;
+  }
+  //#endregion
+
   //#region public
   public get isOpen(): boolean {
     return !!this.window && !this.window.isDestroyed();
@@ -146,7 +171,7 @@ export class MainWindow {
       minWidth: 980,
       minHeight: 630,
       show: false,
-      backgroundColor: '#ffffff',
+      backgroundColor: this.appearance.windowBackground,
       icon: path.join(VITE_PUBLIC, 'icons', process.platform === 'win32' ? 'orpheus-app.ico' : 'orpheus-app.png'),
       webPreferences: {
         preload: path.join(PRELOAD_DIST, 'index.cjs'),
@@ -157,7 +182,7 @@ export class MainWindow {
     });
     this.window = window;
 
-    Menu.setApplicationMenu(Menu.buildFromTemplate(MainWindow.menu(window)));
+    Menu.setApplicationMenu(Menu.buildFromTemplate(MainWindow.menu(window, this.appearance)));
     window.once('ready-to-show', () => window.show());
 
     if (VITE_DEV_SERVER_URL) {

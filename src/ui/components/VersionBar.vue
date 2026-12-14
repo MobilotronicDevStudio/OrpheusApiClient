@@ -39,7 +39,7 @@
       <template #trigger>
         <n-tooltip trigger="hover">
           <template #trigger>
-            <n-button size="small" type="error">
+            <n-button size="small" type="error" secondary>
               {{ t('body.removeVersion') }}
             </n-button>
           </template>

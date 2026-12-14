@@ -9,7 +9,12 @@ import { lightThemeOverrides, darkThemeOverrides } from './themes'
 import { libraryIcons, libraryComponents } from './icons/library'
 import { iconPaletteKey } from './icons/createIcon'
 
-const currentTheme = ref<GlobalTheme | null>(darkTheme)
+// The main process sets the theme (Settings > Theme); the window reports it,
+// with System resolved, as its colour scheme.
+const darkScheme = window.matchMedia('(prefers-color-scheme: dark)')
+const currentTheme = ref<GlobalTheme | null>(darkScheme.matches ? darkTheme : null)
+const followScheme = (event: MediaQueryListEvent) => { currentTheme.value = event.matches ? darkTheme : null }
+darkScheme.addEventListener('change', followScheme)
 provide(iconPaletteKey, computed(() => ({
   accent: currentTheme.value ? '#D9B66F' : '#BC944D',
   surface: currentTheme.value ? '#252526' : '#FFFFFF',
@@ -31,6 +36,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  darkScheme.removeEventListener('change', followScheme)
   if (removeListener) {
     removeListener()
   }
