@@ -26,6 +26,7 @@ Most files live in a `data` folder inside the app's user data folder:
 | `data/globals.json` | Global variables. |
 | `data/cookies.json` | The cookie jar. |
 | `data/session.json` | Open tabs, so they come back after a restart. |
+| `data/appearance.json` | The theme chosen under **Settings > Theme**. |
 | `data/assistant-settings.json` | Assistant provider, model and approval mode, and where each coding CLI is if you set it. |
 | `data/assistant-keys.json` | Provider API keys, encrypted by your operating system. |
 | `data/assistant-endpoint.json` | The access token of the [MCP endpoint](/OrpheusApiClient/docs/assistant/external/), encrypted by your operating system. |

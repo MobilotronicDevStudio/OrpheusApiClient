@@ -223,8 +223,8 @@ function onCaretMove() {
 }
 
 /* Variable highlight colours */
-.var-ok  { color: #4ec994; font-weight: 500; }
-.var-err { color: #f44747; font-weight: 500; }
+.var-ok  { color: v-bind('themeVars.successColor'); font-weight: 500; }
+.var-err { color: v-bind('themeVars.errorColor'); font-weight: 500; }
 
 /* Tooltip content */
 .var-tip {

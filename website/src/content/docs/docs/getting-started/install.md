@@ -25,6 +25,10 @@ Orpheus is in beta and the builds are not signed yet, so your system will ask be
   ./OrpheusApi-*.AppImage
   ```
 
+## Light or dark
+
+Orpheus follows your system's light or dark setting, and switches when the system does. To choose one yourself, open **Settings > Theme** in the menu bar and pick **Light**, **Dark** or **System**. Your choice is kept between launches.
+
 ## The command line
 
 To run collections from a terminal, in CI or from a coding agent, put the `orpheus` command on your `PATH` from the app, or download it on its own. See [Command line](/OrpheusApiClient/docs/guides/command-line/#get-it).

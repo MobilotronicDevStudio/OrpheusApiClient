@@ -400,6 +400,12 @@ export default {
   background-color: var(--n-node-color-hover);
 }
 
+/* The selected row is already highlighted as a whole; a hover colour on its
+   content alone would show it in two shades. */
+:deep(.n-tree-node--selected .n-tree-node-content:hover) {
+  background-color: transparent;
+}
+
 :deep(.n-tree-node-content__suffix) {
   flex-shrink: 0;
 }
