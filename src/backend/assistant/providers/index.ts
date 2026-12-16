@@ -78,17 +78,17 @@ export class AssistantProviders {
 
     //#region public
     /**
-     * @throws ProviderError when a cloud provider is selected but no key is set,
+     * Rejects with a ProviderError when a cloud provider is selected but no key is set,
      * with a message telling the user where to add one.
      */
-    public create(settings: AssistantSettings): ChatProvider | AgentBackend {
+    public async create(settings: AssistantSettings): Promise<ChatProvider | AgentBackend> {
         switch (settings.provider) {
             case 'anthropic':
-                return new AnthropicProvider({ apiKey: this.keys.getKey('anthropic') });
+                return new AnthropicProvider({ apiKey: await this.keys.getKey('anthropic') });
             case 'openai':
-                return new OpenAIProvider({ apiKey: this.keys.getKey('openai') });
+                return new OpenAIProvider({ apiKey: await this.keys.getKey('openai') });
             case 'gemini':
-                return new GeminiProvider({ apiKey: this.keys.getKey('gemini') });
+                return new GeminiProvider({ apiKey: await this.keys.getKey('gemini') });
             case 'claude-code':
             case 'codex':
             case 'copilot':
@@ -120,7 +120,7 @@ export class AssistantProviders {
             ...CLI_PROVIDERS.map(async provider => ({
                 provider, kind: 'cli' as const, cli: await this.cliAgent(provider, settings).status(),
             })),
-            ...KEYED_PROVIDERS.map(provider => ({ provider, kind: 'key' as const, key: this.keys.status(provider) })),
+            ...KEYED_PROVIDERS.map(async provider => ({ provider, kind: 'key' as const, key: await this.keys.status(provider) })),
             AssistantProviders.ollamaRunning(settings).then(running => ({ provider: 'ollama' as const, kind: 'local' as const, running })),
         ]);
     }

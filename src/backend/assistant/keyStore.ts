@@ -19,14 +19,20 @@ import {
 } from '../../shared/assistant/apiKeys';
 import { ErrorCommon } from '../../shared/common/errorCommon';
 
+export interface DecryptedText {
+    text: string;
+    /** The system has a newer key, so the text should be encrypted and stored again. */
+    outdated: boolean;
+}
+
 /** The encryption the store relies on; `safeStorage` in the app. */
 export interface KeyCipher {
-    isAvailable(): boolean;
+    isAvailable(): Promise<boolean>;
     /** Linux's selected secret store, or undefined on other platforms. */
     linuxBackend(): string | undefined;
-    encrypt(plain: string): Buffer;
-    /** Throws when the ciphertext cannot be decrypted. */
-    decrypt(encrypted: Buffer): string;
+    encrypt(plain: string): Promise<Buffer>;
+    /** Rejects when the ciphertext cannot be decrypted. */
+    decrypt(encrypted: Buffer): Promise<DecryptedText>;
     /** Linux only: permit the plain-text fallback for this run. */
     allowPlainText(): void;
 }
@@ -63,13 +69,29 @@ export class KeyStore {
         return { version: 1, keys: {} };
     }
 
-    private decryptStored(provider: KeyedProvider): string | undefined {
+    private async decryptStored(provider: KeyedProvider): Promise<string | undefined> {
         const encrypted = this.load().keys[provider];
         if (encrypted === undefined) return undefined;
         try {
-            return this.cipher.decrypt(Buffer.from(encrypted, 'base64'));
+            const { text, outdated } = await this.cipher.decrypt(Buffer.from(encrypted, 'base64'));
+            if (outdated) await this.encryptAgain(provider, text, encrypted);
+            return text;
         } catch {
             return undefined;
+        }
+    }
+
+    /** Stores the key under the system's newer one. The old text still decrypts, so a failure only leaves it for next time. */
+    private async encryptAgain(provider: KeyedProvider, key: string, previous: string): Promise<void> {
+        try {
+            const encrypted = await this.cipher.encrypt(key);
+            const stored = this.load();
+            // The user may have saved or removed the key meanwhile.
+            if (stored.keys[provider] !== previous) return;
+            stored.keys[provider] = encrypted.toString('base64');
+            this.file.write(JSON.stringify(stored, null, 2));
+        } catch (error) {
+            console.error('Failed to encrypt a stored key again:', error);
         }
     }
 
@@ -91,7 +113,7 @@ export class KeyStore {
     //#endregion
 
     //#region public
-    capability(): StorageCapability {
+    async capability(): Promise<StorageCapability> {
         const backend = this.cipher.linuxBackend();
 
         if (backend !== undefined && !SECURE_LINUX_BACKENDS.has(backend)) {
@@ -103,7 +125,7 @@ export class KeyStore {
                     : 'The system\'s secret store is not ready yet.',
             };
         }
-        if (!this.cipher.isAvailable()) {
+        if (!await this.cipher.isAvailable()) {
             return { secure: false, backend, reason: 'The operating system\'s secure storage is not available.' };
         }
         return { secure: true, backend };
@@ -113,16 +135,16 @@ export class KeyStore {
      * The key to use for a provider: a stored one if it decrypts, otherwise the
      * environment. Main process only.
      */
-    getKey(provider: KeyedProvider): string | undefined {
-        return this.decryptStored(provider) ?? this.fromEnvironment(provider)?.key;
+    async getKey(provider: KeyedProvider): Promise<string | undefined> {
+        return await this.decryptStored(provider) ?? this.fromEnvironment(provider)?.key;
     }
 
-    status(provider: KeyedProvider): KeyStatus {
+    async status(provider: KeyedProvider): Promise<KeyStatus> {
         const stored = this.load();
         const encrypted = stored.keys[provider];
 
         if (encrypted !== undefined) {
-            const key = this.decryptStored(provider);
+            const key = await this.decryptStored(provider);
             if (key !== undefined) {
                 return {
                     provider, source: 'stored', hint: keyHint(key),
@@ -149,13 +171,13 @@ export class KeyStore {
      * accepted that; the Linux plain-text fallback is a hard-coded password,
      * and saving there silently would be worse than not saving.
      */
-    save(provider: KeyedProvider, key: string, options: { allowInsecure?: boolean } = {}): SaveKeyResult {
+    async save(provider: KeyedProvider, key: string, options: { allowInsecure?: boolean } = {}): Promise<SaveKeyResult> {
         const trimmed = key.trim();
         if (!trimmed) return { ok: false, error: 'The key is empty.' };
         if (/\s/.test(trimmed)) return { ok: false, error: 'An API key cannot contain spaces or line breaks.' };
         if (trimmed.length > LONGEST_KEY) return { ok: false, error: 'That is too long to be an API key.' };
 
-        const capability = this.capability();
+        const capability = await this.capability();
         if (!capability.secure) {
             if (!options.allowInsecure) {
                 return { ok: false, error: capability.reason ?? 'Secure storage is not available.', insecureStorage: true };
@@ -165,7 +187,7 @@ export class KeyStore {
 
         let encrypted: Buffer;
         try {
-            encrypted = this.cipher.encrypt(trimmed);
+            encrypted = await this.cipher.encrypt(trimmed);
         } catch (error) {
             return { ok: false, error: `The key could not be encrypted: ${ErrorCommon.messageOf(error)}` };
         }
@@ -179,11 +201,11 @@ export class KeyStore {
         }
         this.file.write(JSON.stringify(stored, null, 2));
 
-        return { ok: true, status: this.status(provider) };
+        return { ok: true, status: await this.status(provider) };
     }
 
     /** Forgets a stored key. An environment key, if any, applies again. */
-    remove(provider: KeyedProvider): KeyStatus {
+    async remove(provider: KeyedProvider): Promise<KeyStatus> {
         const stored = this.load();
         delete stored.keys[provider];
         if (stored.insecure) delete stored.insecure[provider];

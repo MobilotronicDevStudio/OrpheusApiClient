@@ -98,3 +98,24 @@ jobs:
         run: pnpm exec vitest run src/tests/cli/executable.test.ts
         env:
           ORPHEUS_EXECUTABLE: '1'
+
+      - name: Install a keyring
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y gnome-keyring
+
+      # With a session bus, an unlocked keyring and a display, which the runner doesn't have.
+      - name: Test key storage with GNOME Keyring
+        if: runner.os == 'Linux'
+        run: |
+          dbus-run-session -- sh -c '
+            echo password | gnome-keyring-daemon --unlock --components=secrets
+            xvfb-run --auto-servernum pnpm exec vitest run src/tests/keyStorage
+          '
+        env:
+          ORPHEUS_KEY_STORAGE: '1'
+
+      - name: Test key storage with the system's own
+        if: runner.os != 'Linux'
+        run: pnpm exec vitest run src/tests/keyStorage
+        env:
+          ORPHEUS_KEY_STORAGE: '1'

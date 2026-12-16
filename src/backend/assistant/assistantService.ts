@@ -43,7 +43,7 @@ export class AssistantService {
     private readonly external: ExternalEndpoint;
     private readonly providers: AssistantProviders;
     private loaded: AssistantSettings | null = null;
-    private provider: ChatProvider | AgentBackend | null = null;
+    private provider: Promise<ChatProvider | AgentBackend> | null = null;
     private session: ChatSession | null = null;
     /** Where the session's events go: the renderer that sent the last message. */
     private listener: ((event: AgentEvent) => void) | null = null;
@@ -63,12 +63,17 @@ export class AssistantService {
 
     /**
      * The provider for the current settings and keys. Dropped whenever either
-     * changes, and rebuilt on next use; throws a ProviderError asking for a key
-     * when a cloud provider is chosen without one.
+     * changes, and rebuilt on next use; rejects with a ProviderError asking for a
+     * key when a cloud provider is chosen without one.
      */
-    private currentProvider(): ChatProvider | AgentBackend {
-        this.provider ??= this.providers.create(this.current);
-        return this.provider;
+    private currentProvider(): Promise<ChatProvider | AgentBackend> {
+        if (this.provider) return this.provider;
+        const provider = this.providers.create(this.current);
+        this.provider = provider;
+        provider.catch(() => {
+            if (this.provider === provider) this.dropProvider();
+        });
+        return provider;
     }
 
     private currentSession(): ChatSession {
@@ -155,8 +160,8 @@ export class AssistantService {
         return this.providers.wslDistributions();
     }
 
-    public listModels(): Promise<AssistantModelOption[]> {
-        return this.currentProvider().listModels();
+    public async listModels(): Promise<AssistantModelOption[]> {
+        return (await this.currentProvider()).listModels();
     }
 
     /** Sends a message; the turn's events go to `listener`. */
@@ -174,18 +179,18 @@ export class AssistantService {
     }
 
     /** What the renderer may know about the keys: whether each is set, never the key. */
-    public keysOverview(): KeysOverview {
-        return { capability: this.keys.capability(), keys: KEYED_PROVIDERS.map(p => this.keys.status(p)) };
+    public async keysOverview(): Promise<KeysOverview> {
+        return { capability: await this.keys.capability(), keys: await Promise.all(KEYED_PROVIDERS.map(p => this.keys.status(p))) };
     }
 
-    public saveKey(provider: KeyedProvider, key: string, allowInsecure: boolean): SaveKeyResult {
-        const result = this.keys.save(provider, key, { allowInsecure });
+    public async saveKey(provider: KeyedProvider, key: string, allowInsecure: boolean): Promise<SaveKeyResult> {
+        const result = await this.keys.save(provider, key, { allowInsecure });
         if (result.ok) this.dropProvider();
         return result;
     }
 
-    public removeKey(provider: KeyedProvider): KeyStatus {
-        const status = this.keys.remove(provider);
+    public async removeKey(provider: KeyedProvider): Promise<KeyStatus> {
+        const status = await this.keys.remove(provider);
         this.dropProvider();
         return status;
     }

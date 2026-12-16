@@ -12,26 +12,48 @@ export class EndpointToken {
     //#region private
     private readonly cipher: SafeStorageCipher;
     private readonly file: DataFile;
-    private token: string | null = null;
+    /** Shared by everyone who asks while it is being read, so only one token is ever issued. */
+    private token: Promise<string> | null = null;
     private stored = false;
 
-    private save(value: string): void {
-        this.token = value;
-        this.stored = this.cipher.isSecure();
-        if (!this.stored) return;
-        this.file.write(JSON.stringify({ token: this.cipher.encrypt(value).toString('base64') }));
+    private async store(value: string): Promise<void> {
+        const encrypted = await this.cipher.encrypt(value);
+        this.file.write(JSON.stringify({ token: encrypted.toString('base64') }));
     }
 
-    private restore(): string | null {
-        if (!this.cipher.isSecure()) return null;
+    private async issue(): Promise<string> {
+        const value = generateToken();
+        this.stored = await this.cipher.isSecure();
+        if (this.stored) await this.store(value);
+        return value;
+    }
+
+    private async restore(): Promise<string | null> {
+        if (!await this.cipher.isSecure()) return null;
         try {
-            const text = this.file.read();
-            if (!text) return null;
-            return this.cipher.decrypt(Buffer.from(JSON.parse(text).token, 'base64'));
+            const file = this.file.read();
+            if (!file) return null;
+            const { text, outdated } = await this.cipher.decrypt(Buffer.from(JSON.parse(file).token, 'base64'));
+            if (outdated) await this.store(text).catch(error => console.error('Failed to encrypt the access token again:', error));
+            this.stored = true;
+            return text;
         } catch {
             // Unreadable or undecryptable: the caller issues a new one.
             return null;
         }
+    }
+
+    private async restoreOrIssue(): Promise<string> {
+        return await this.restore() ?? this.issue();
+    }
+
+    /** Keeps the token for the next caller, unless getting it fails. */
+    private keep(token: Promise<string>): Promise<string> {
+        this.token = token;
+        token.catch(() => {
+            if (this.token === token) this.token = null;
+        });
+        return token;
     }
     //#endregion
 
@@ -49,22 +71,13 @@ export class EndpointToken {
     }
 
     /** The token: the stored one, or a new one. */
-    public current(): string {
-        if (this.token) return this.token;
-        const restored = this.restore();
-        if (restored) {
-            this.token = restored;
-            this.stored = true;
-            return restored;
-        }
-        const issued = generateToken();
-        this.save(issued);
-        return issued;
+    public current(): Promise<string> {
+        return this.token ?? this.keep(this.restoreOrIssue());
     }
 
     /** Replaces the token; clients registered with the old one stop working. */
-    public regenerate(): void {
-        this.save(generateToken());
+    public async regenerate(): Promise<void> {
+        await this.keep(this.issue());
     }
     //#endregion
 }

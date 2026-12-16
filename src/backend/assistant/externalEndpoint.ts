@@ -15,6 +15,42 @@ export class ExternalEndpoint {
     private endpoint: ExternalMcpEndpoint | null = null;
     private runningPort: number | null = null;
     private lastError: string | undefined;
+    /** The last step asked for. Each waits for the one before, so two can't start the endpoint at once. */
+    private lastStep: Promise<void> = Promise.resolve();
+
+    private next(step: () => Promise<void>): Promise<void> {
+        const done = this.lastStep.then(step);
+        this.lastStep = done.catch(() => {});
+        return done;
+    }
+
+    private async bringInLine(settings: AssistantSettings): Promise<void> {
+        const { enabled, port } = settings.external;
+
+        if (this.endpoint && (!enabled || this.runningPort !== port)) await this.close();
+        if (!enabled) {
+            this.lastError = undefined;
+            return;
+        }
+        if (this.endpoint) return;
+
+        const candidate = new ExternalMcpEndpoint({ port, token: await this.token.current(), createServer: this.createServer });
+        try {
+            await candidate.start();
+            this.endpoint = candidate;
+            this.runningPort = port;
+            this.lastError = undefined;
+        } catch (error) {
+            this.lastError = ErrorCommon.messageOf(error);
+        }
+    }
+
+    private async close(): Promise<void> {
+        const endpoint = this.endpoint;
+        this.endpoint = null;
+        this.runningPort = null;
+        await endpoint?.stop();
+    }
     //#endregion
 
     //#region constructor
@@ -27,35 +63,20 @@ export class ExternalEndpoint {
 
     //#region public
     /** Brings the endpoint in line with the settings. Safe to call repeatedly. */
-    public async apply(settings: AssistantSettings): Promise<void> {
-        const { enabled, port } = settings.external;
-
-        if (this.endpoint && (!enabled || this.runningPort !== port)) await this.stop();
-        if (!enabled) {
-            this.lastError = undefined;
-            return;
-        }
-        if (this.endpoint) return;
-
-        const candidate = new ExternalMcpEndpoint({ port, token: this.token.current(), createServer: this.createServer });
-        try {
-            await candidate.start();
-            this.endpoint = candidate;
-            this.runningPort = port;
-            this.lastError = undefined;
-        } catch (error) {
-            this.lastError = ErrorCommon.messageOf(error);
-        }
+    public apply(settings: AssistantSettings): Promise<void> {
+        return this.next(() => this.bringInLine(settings));
     }
 
     /** Replaces the token and restarts; already-registered clients stop working until updated. */
-    public async regenerateToken(settings: AssistantSettings): Promise<void> {
-        this.token.regenerate();
-        await this.stop();
-        await this.apply(settings);
+    public regenerateToken(settings: AssistantSettings): Promise<void> {
+        return this.next(async () => {
+            await this.token.regenerate();
+            await this.close();
+            await this.bringInLine(settings);
+        });
     }
 
-    public status(settings: AssistantSettings): ExternalEndpointStatus {
+    public async status(settings: AssistantSettings): Promise<ExternalEndpointStatus> {
         const status: ExternalEndpointStatus = {
             enabled: settings.external.enabled,
             running: this.endpoint !== null,
@@ -65,7 +86,7 @@ export class ExternalEndpoint {
         if (!this.endpoint) return status;
 
         const url = this.endpoint.url;
-        const token = this.token.current();
+        const token = await this.token.current();
         status.url = url;
         status.claudeCommand = `claude mcp add --scope user --transport http orpheus ${url} --header "Authorization: Bearer ${token}"`;
         status.jsonConfig = JSON.stringify({
@@ -74,11 +95,8 @@ export class ExternalEndpoint {
         return status;
     }
 
-    public async stop(): Promise<void> {
-        const endpoint = this.endpoint;
-        this.endpoint = null;
-        this.runningPort = null;
-        await endpoint?.stop();
+    public stop(): Promise<void> {
+        return this.next(() => this.close());
     }
     //#endregion
 }
