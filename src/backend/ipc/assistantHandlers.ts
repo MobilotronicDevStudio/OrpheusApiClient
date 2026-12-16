@@ -73,15 +73,15 @@ export class AssistantHandlers {
 
     /** API keys: only their status goes back; keys never leave this process. */
     private registerKeys(): void {
-        ipcMain.handle(IpcChannel.ASSISTANT_KEY_STATUS, (): KeysOverview => this.assistant.keysOverview());
+        ipcMain.handle(IpcChannel.ASSISTANT_KEY_STATUS, (): Promise<KeysOverview> => this.assistant.keysOverview());
 
-        ipcMain.handle(IpcChannel.ASSISTANT_SAVE_KEY, (_event, provider: unknown, key: unknown, allowInsecure: unknown): SaveKeyResult => {
+        ipcMain.handle(IpcChannel.ASSISTANT_SAVE_KEY, async (_event, provider: unknown, key: unknown, allowInsecure: unknown): Promise<SaveKeyResult> => {
             if (!AssistantService.isKeyedProvider(provider)) return { ok: false, error: 'Unknown provider.' };
             if (typeof key !== 'string') return { ok: false, error: 'The key is empty.' };
             return this.assistant.saveKey(provider, key, allowInsecure === true);
         });
 
-        ipcMain.handle(IpcChannel.ASSISTANT_REMOVE_KEY, (_event, provider: unknown): KeyStatus | null =>
+        ipcMain.handle(IpcChannel.ASSISTANT_REMOVE_KEY, async (_event, provider: unknown): Promise<KeyStatus | null> =>
             AssistantService.isKeyedProvider(provider) ? this.assistant.removeKey(provider) : null,
         );
     }

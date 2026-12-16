@@ -31,7 +31,7 @@ export interface ServerOptions {
 export interface ChatSessionDeps {
     createServer: (options: ServerOptions) => McpServer;
     /** The provider and model to use, read at the start of every turn. */
-    provider: () => ChatProvider | AgentBackend;
+    provider: () => ChatProvider | AgentBackend | Promise<ChatProvider | AgentBackend>;
     model: () => string;
     emit: (event: AgentEvent) => void;
 }
@@ -166,7 +166,7 @@ export class ChatSession {
         const controller = new AbortController();
         this.controller = controller;
         try {
-            const provider = this.deps.provider();
+            const provider = await this.deps.provider();
             await this.startOverIfMoved(provider);
             return isAgentBackend(provider)
                 ? await this.runBackendTurn(provider, model, text, controller.signal)

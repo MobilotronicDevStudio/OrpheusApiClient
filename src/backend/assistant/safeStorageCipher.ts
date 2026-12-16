@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron';
-import type { KeyCipher } from './keyStore';
+import type { DecryptedText, KeyCipher } from './keyStore';
 
 /**
  * Encryption with the OS's secure storage, through Electron's `safeStorage`.
@@ -8,20 +8,21 @@ import type { KeyCipher } from './keyStore';
  */
 export class SafeStorageCipher implements KeyCipher {
     //#region public
-    public isAvailable(): boolean {
-        return safeStorage.isEncryptionAvailable();
+    public isAvailable(): Promise<boolean> {
+        return safeStorage.isAsyncEncryptionAvailable();
     }
 
     public linuxBackend(): string | undefined {
         return process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : undefined;
     }
 
-    public encrypt(plain: string): Buffer {
-        return safeStorage.encryptString(plain);
+    public encrypt(plain: string): Promise<Buffer> {
+        return safeStorage.encryptStringAsync(plain);
     }
 
-    public decrypt(encrypted: Buffer): string {
-        return safeStorage.decryptString(encrypted);
+    public async decrypt(encrypted: Buffer): Promise<DecryptedText> {
+        const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(encrypted);
+        return { text: result, outdated: shouldReEncrypt };
     }
 
     public allowPlainText(): void {
@@ -29,8 +30,8 @@ export class SafeStorageCipher implements KeyCipher {
     }
 
     /** Whether what it encrypts is really protected: not Linux's plain-text fallback. */
-    public isSecure(): boolean {
-        return this.isAvailable() && this.linuxBackend() !== 'basic_text';
+    public async isSecure(): Promise<boolean> {
+        return await this.isAvailable() && this.linuxBackend() !== 'basic_text';
     }
     //#endregion
 }
