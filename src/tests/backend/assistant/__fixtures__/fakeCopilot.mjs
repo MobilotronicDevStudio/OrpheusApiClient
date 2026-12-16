@@ -37,6 +37,8 @@ const say = text => update({ sessionUpdate: 'agent_message_chunk', content: { ty
 
 let server;
 let slow = null;
+// After a recap of an earlier conversation, what the user says comes last.
+const userWords = text => text.split('</earlier_conversation>\n\n').at(-1);
 const said = [];
 
 function transport() {
@@ -122,10 +124,11 @@ function handle({ id, method, params, result }) {
             break;
         case 'session/prompt':
             log({ kind: method, params });
-            void prompt(id, params.prompt.at(-1).text);
+            void prompt(id, userWords(params.prompt.at(-1).text));
             break;
         case 'session/cancel':
             log({ kind: method, params });
+            if (slow !== null) say('Info: Operation cancelled by user');
             if (slow !== null) out({ id: slow, result: { stopReason: 'cancelled' } });
             slow = null;
             break;

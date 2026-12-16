@@ -7,7 +7,7 @@
  * updates or fields changes nothing.
  */
 import type { AgentEvent } from '../../../shared/assistant/llm/chatProvider';
-import type { Json } from './jsonRpcProcess';
+import type { Json } from './cliProcess';
 import { ReplyBuffer } from './replyBuffer';
 
 /**

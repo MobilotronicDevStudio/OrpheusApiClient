@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ClaudeCodeAgent } from '@/backend/assistant/agents/claudeCodeAgent'
+import { RunningConversations } from '@/backend/assistant/agents/runningConversations'
 import { LocalCliHost } from '@/backend/assistant/agents/localCliHost'
 import { ClaudeStreamReader } from '@/backend/assistant/agents/claudeStreamReader'
 import { CliCommon } from '@/backend/assistant/agents/cliCommon'
@@ -17,6 +18,8 @@ const fakeClaude = fileURLToPath(new URL('../__fixtures__/fakeClaude.mjs', impor
 let root: string
 let log: string
 const savedKey = process.env.ANTHROPIC_API_KEY
+const open: ChatSession[] = []
+const conversations = new RunningConversations()
 
 beforeAll(() => {
   // The real path: macOS links its temp folder from /var to /private/var, and a child process reports the latter.
@@ -31,13 +34,17 @@ afterAll(() => {
   delete process.env.FAKE_CLAUDE_LOG
   if (savedKey === undefined) delete process.env.ANTHROPIC_API_KEY
   else process.env.ANTHROPIC_API_KEY = savedKey
-  rmSync(root, { recursive: true, force: true })
+  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
 beforeEach(() => writeFileSync(log, ''))
 
-function calls(): { args: string[]; cwd: string; hasAnthropicKey: boolean; hasToken: boolean }[] {
-  return readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line))
+afterEach(() => Promise.all(open.splice(0).map(chat => chat.reset())))
+
+type Launch = { kind: string; args: string[]; cwd: string; hasAnthropicKey: boolean; hasToken: boolean }
+
+function calls(): Launch[] {
+  return readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line) as Launch).filter(e => e.kind === 'launch')
 }
 
 function agent(): ClaudeCodeAgent {
@@ -45,7 +52,7 @@ function agent(): ClaudeCodeAgent {
     path: '',
     workDir: path.join(root, 'work'),
     launcher: { executable: process.execPath, prefixArgs: [fakeClaude] },
-  }))
+  }), conversations)
 }
 
 function session() {
@@ -60,10 +67,12 @@ function session() {
     model: () => 'haiku',
     emit: event => events.push(event),
   })
+  open.push(chat)
   return { chat, events, servers }
 }
 
-describe('ClaudeCodeAgent', () => {
+// Each test starts several processes, which can take a while on a busy machine.
+describe('ClaudeCodeAgent', { timeout: 30_000 }, () => {
   it('runs a turn whose tools go through the conversation\'s MCP endpoint', async () => {
     const { chat, events } = session()
     const outcome = await chat.send('list my collections')
@@ -89,7 +98,7 @@ describe('ClaudeCodeAgent', () => {
     await chat.send('list my collections')
     const [call] = calls()
 
-    expect(call.args).toEqual(expect.arrayContaining(['--print', '--strict-mcp-config', '--disable-slash-commands']))
+    expect(call.args).toEqual(expect.arrayContaining(['--print', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence']))
     expect(call.args).toContain('--tools=')
     expect(call.args).toContain('--setting-sources=')
     expect(call.args[call.args.indexOf('--permission-prompts') + 1]).toBe('none')
@@ -102,26 +111,14 @@ describe('ClaudeCodeAgent', () => {
     expect(call.cwd).toBe(path.join(root, 'work'))
   })
 
-  it('resumes the CLI\'s conversation on the next turn, with the same body store and as the in-app client', async () => {
-    const { chat, servers } = session()
-    await chat.send('one')
-    await chat.send('two')
-
-    const [first, second] = calls()
-    expect(first.args).not.toContain('--resume')
-    expect(second.args[second.args.indexOf('--resume') + 1]).toBe('session-1')
-    expect(servers).toHaveLength(2)
-    expect(servers.every(s => s.clientName === IN_APP_CLIENT_NAME)).toBe(true)
-    expect(servers[0].bodies).toBe(servers[1].bodies)
-  })
-
-  it('starts a new CLI conversation after a reset', async () => {
+  it('gives a conversation one body store, as the in-app client, and a new one after a reset', async () => {
     const { chat, servers } = session()
     await chat.send('one')
     await chat.reset()
     await chat.send('two')
 
-    expect(calls()[1].args).not.toContain('--resume')
+    expect(servers).toHaveLength(2)
+    expect(servers.every(s => s.clientName === IN_APP_CLIENT_NAME)).toBe(true)
     expect(servers[0].bodies).not.toBe(servers[1].bodies)
   })
 
@@ -137,16 +134,6 @@ describe('ClaudeCodeAgent', () => {
     expect(await chat.send('crash')).toMatchObject({ stopReason: 'error', error: expect.stringContaining('something broke') })
   })
 
-  it('ends the CLI when the user stops the turn', async () => {
-    const { chat } = session()
-    const started = Date.now()
-    const turn = chat.send('slow')
-    await new Promise(resolve => setTimeout(resolve, 1_000))
-    chat.stop()
-    expect(await turn).toMatchObject({ stopReason: 'aborted' })
-    expect(Date.now() - started).toBeLessThan(10_000)
-  })
-
   it('lists the models the CLI offers, as its own picker does, without starting a conversation', async () => {
     const models = await agent().listModels()
     expect(models).toEqual([
@@ -155,7 +142,7 @@ describe('ClaudeCodeAgent', () => {
       { id: 'claude-old-1', displayName: 'Old 1', details: 'An older model', supportsTools: true, cost: 'subscription', secondary: true },
     ])
     expect(JSON.stringify(models)).not.toContain('someone@example.com')
-    const call = calls().find(c => c.args.includes('--input-format'))!
+    const call = calls().find(c => c.args[0] === '--print')!
     expect(call.args).toEqual(expect.arrayContaining(['--input-format', 'stream-json', '--strict-mcp-config']))
     expect(call.args).toContain('--tools=')
     expect(call.hasAnthropicKey).toBe(false)
@@ -165,7 +152,7 @@ describe('ClaudeCodeAgent', () => {
     const backend = agent()
     await backend.listModels()
     await backend.listModels()
-    expect(calls().filter(c => c.args.includes('--input-format'))).toHaveLength(1)
+    expect(calls().filter(c => c.args[0] === '--print')).toHaveLength(1)
   })
 
   it('shows no models while signed out, since the CLI would answer with a generic list', async () => {
@@ -173,7 +160,7 @@ describe('ClaudeCodeAgent', () => {
     try {
       const backend = agent()
       await expect(backend.listModels()).rejects.toThrow('Sign in to Claude Code to see your models.')
-      expect(calls().some(c => c.args.includes('--input-format'))).toBe(false)
+      expect(calls().some(c => c.args[0] === '--print')).toBe(false)
       // Signed in later, the next request finds the models.
       delete process.env.FAKE_CLAUDE_SIGNED_OUT
       expect(await backend.listModels()).toHaveLength(3)
@@ -206,17 +193,16 @@ describe('ClaudeCodeAgent', () => {
 })
 
 describe('ClaudeStreamReader', () => {
-  function read(...lines: unknown[]) {
+  function read(...lines: Record<string, unknown>[]) {
     const events: AgentEvent[] = []
     const reader = new ClaudeStreamReader(event => events.push(event))
-    for (const line of lines) reader.readLine(typeof line === 'string' ? line : JSON.stringify(line))
+    for (const line of lines) reader.read(line)
     reader.end()
     return { events, reader }
   }
 
-  it('ignores lines that are not JSON, unknown events, and subagents\' messages', () => {
+  it('ignores unknown events and subagents\' messages', () => {
     const { events } = read(
-      'Warning: something unrelated',
       { type: 'brand_new', data: 1 },
       { type: 'assistant', parent_tool_use_id: 'task-1', message: { id: 's', content: [{ type: 'text', text: 'inner' }] } },
     )
@@ -225,12 +211,11 @@ describe('ClaudeStreamReader', () => {
 
   it('keeps tool names of other servers, and trusts is_error over subtype', () => {
     const { events, reader } = read(
-      { type: 'assistant', session_id: 'abc', message: { id: 'a', content: [{ type: 'tool_use', id: 't', name: 'Bash', input: { command: 'ls' } }] } },
+      { type: 'assistant', message: { id: 'a', content: [{ type: 'tool_use', id: 't', name: 'Bash', input: { command: 'ls' } }] } },
       { type: 'result', subtype: 'success', is_error: true, result: 'Nope' },
     )
     expect(events[0]).toEqual({ type: 'tool-call', call: { id: 't', name: 'Bash', arguments: { command: 'ls' } } })
     expect(reader.outcome).toEqual({ kind: 'error', message: 'Nope' })
-    expect(reader.sessionId).toBe('abc')
   })
 
   it('joins one reply\'s content blocks into one message', () => {

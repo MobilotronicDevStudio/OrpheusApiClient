@@ -13,9 +13,6 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { ProviderError } from '../../../shared/assistant/llm/chatProvider';
 
-/** stderr kept for error messages; the start is usually the useful part. */
-const MAX_STDERR_CHARS = 8_000;
-
 const CAPTURE_TIMEOUT_MS = 20_000;
 
 /** Where Windows keeps the user's and the system's saved PATH. */
@@ -23,23 +20,6 @@ const SAVED_PATH_KEYS = [
     'HKCU\\Environment',
     'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment',
 ];
-
-export interface CliRunOptions {
-    executable: string;
-    args: string[];
-    cwd?: string;
-    env: NodeJS.ProcessEnv;
-    stdin?: string;
-    signal?: AbortSignal;
-    /** Each complete stdout line, in order. */
-    onLine: (line: string) => void;
-}
-
-export interface CliRunResult {
-    exitCode: number | null;
-    stderr: string;
-    aborted: boolean;
-}
 
 export class CliCommon {
     //#region private
@@ -201,59 +181,6 @@ export class CliCommon {
             child.on('close', code => {
                 if (code === 0) resolve(stdout);
                 else reject(new Error(stderr.trim() || stdout.trim() || `${path.basename(executable)} exited with code ${code}.`));
-            });
-        });
-    }
-
-    /**
-     * Runs a CLI to its end, passing stdout on line by line. Stopping the
-     * signal ends the process. Never rejects for the process's own failures:
-     * the exit code and stderr come back for the caller to judge.
-     *
-     * @throws Error only when the process cannot be started at all.
-     */
-    public static run(options: CliRunOptions): Promise<CliRunResult> {
-        return new Promise((resolve, reject) => {
-            const child = spawn(options.executable, options.args, {
-                cwd: options.cwd, env: options.env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
-            });
-
-            let aborted = false;
-            const abort = () => {
-                aborted = true;
-                child.kill();
-            };
-            if (options.signal?.aborted) abort();
-            options.signal?.addEventListener('abort', abort, { once: true });
-
-            let pending = '';
-            child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
-                pending += chunk;
-                let end: number;
-                while ((end = pending.indexOf('\n')) >= 0) {
-                    const line = pending.slice(0, end).trim();
-                    pending = pending.slice(end + 1);
-                    if (line) options.onLine(line);
-                }
-            });
-
-            let stderr = '';
-            child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
-                if (stderr.length < MAX_STDERR_CHARS) stderr = (stderr + chunk).slice(0, MAX_STDERR_CHARS);
-            });
-
-            // A CLI that exits before reading stdin closes the pipe; that is its error to report, not ours.
-            child.stdin.on('error', () => {});
-            child.stdin.end(options.stdin ?? '');
-
-            child.on('error', error => {
-                options.signal?.removeEventListener('abort', abort);
-                reject(error);
-            });
-            child.on('close', exitCode => {
-                options.signal?.removeEventListener('abort', abort);
-                if (pending.trim()) options.onLine(pending.trim());
-                resolve({ exitCode, stderr: stderr.trim(), aborted });
             });
         });
     }

@@ -131,7 +131,7 @@ describe('Codex in WSL', { timeout: 30_000 }, () => {
 
 describe('the other CLIs in WSL', { timeout: 30_000 }, () => {
   it.each([
-    ['Claude Code', () => new ClaudeCodeAgent(host())],
+    ['Claude Code', () => new ClaudeCodeAgent(host(), new RunningConversations())],
     ['Copilot', () => new CopilotAgent(host(), new RunningConversations())],
   ])('%s reaches Orpheus\'s tools through the bridge', async (_name, create) => {
     const { chat, events } = session(create())

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RunningConversations } from '@/backend/assistant/agents/runningConversations'
-import { CodexAgent, type CodexConversation } from '@/backend/assistant/agents/codexAgent'
+import { CodexAgent } from '@/backend/assistant/agents/codexAgent'
 import { LocalCliHost } from '@/backend/assistant/agents/localCliHost'
 import { CodexTurnReader } from '@/backend/assistant/agents/codexTurnReader'
 import { ChatSession, type ServerOptions } from '@/backend/assistant/chatSession'
@@ -19,7 +19,7 @@ let root: string
 let log: string
 const savedKey = process.env.OPENAI_API_KEY
 const open: ChatSession[] = []
-const conversations = new RunningConversations<CodexConversation>()
+const conversations = new RunningConversations()
 
 beforeAll(() => {
   // The real path: macOS links its temp folder from /var to /private/var, and a child process reports the latter.

@@ -1,29 +1,23 @@
 /**
- * The conversations a CLI backend is holding, each in a process of its own.
- * Kept apart from the backend, which Orpheus may recreate between turns.
+ * The conversations CLIs are holding, each in a process of its own. Kept
+ * apart from the backends, which Orpheus may recreate between turns.
  */
-import type { JsonRpcProcess } from './jsonRpcProcess';
+import type { CliConversation } from './cliConversation';
 
-export interface RunningConversation {
-    readonly process: JsonRpcProcess;
-    /** The MCP endpoint its process was connected to. */
-    readonly mcpUrl: string;
-}
-
-export class RunningConversations<T extends RunningConversation> {
+export class RunningConversations {
     //#region private
-    private readonly byId = new Map<string, T>();
+    private readonly byId = new Map<string, CliConversation>();
     //#endregion
 
     //#region public
-    public add(id: string, conversation: T): void {
-        this.byId.set(id, conversation);
+    public add(conversation: CliConversation): void {
+        this.byId.set(conversation.id, conversation);
     }
 
     /** The conversation, if it can go on with this endpoint; one that can't is ended. */
-    public async resume(id: string, mcpUrl: string): Promise<T | undefined> {
+    public async resume(id: string, mcpUrl: string): Promise<CliConversation | undefined> {
         const conversation = this.byId.get(id);
-        if (conversation?.process.running && conversation.mcpUrl === mcpUrl) return conversation;
+        if (conversation?.running && conversation.mcpUrl === mcpUrl) return conversation;
         await this.end(id);
         return undefined;
     }
@@ -31,7 +25,7 @@ export class RunningConversations<T extends RunningConversation> {
     public async end(id: string): Promise<void> {
         const conversation = this.byId.get(id);
         this.byId.delete(id);
-        await conversation?.process.close();
+        await conversation?.close();
     }
     //#endregion
 }

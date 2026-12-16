@@ -7,7 +7,7 @@
  * turn itself. It reaches Orpheus only through the MCP endpoint it is given,
  * so every tool call still passes the MCP server's sanitizing and approvals.
  */
-import type { AgentEvent, AgentStopReason, ModelInfo } from './chatProvider';
+import type { AgentEvent, AgentStopReason, ChatMessage, ModelInfo } from './chatProvider';
 
 /** Where the backend finds Orpheus's tools for this conversation. */
 export interface AgentMcpAccess {
@@ -23,6 +23,8 @@ export interface AgentTurnRequest {
     model: string;
     system: string;
     userText: string;
+    /** The conversation before this message, for a backend that lost it and has to start a new one. */
+    history: readonly ChatMessage[];
     /** The backend's own id for the conversation, from the previous turn; absent on the first. */
     resumeId?: string;
     mcp: AgentMcpAccess;
