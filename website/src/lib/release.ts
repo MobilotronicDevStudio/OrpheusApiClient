@@ -53,7 +53,10 @@ async function fetchStable(): Promise<GitHubRelease | undefined> {
 
 async function fetchNewest(): Promise<GitHubRelease | undefined> {
   const releases = await fetchJson<GitHubRelease[]>('releases?per_page=10')
-  return releases?.find(release => !release.draft)
+  // GitHub doesn't list them strictly by date: beta.10 came after beta.9 from the same day.
+  return releases
+    ?.filter(release => !release.draft)
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0]
 }
 
 async function fetchJson<T>(path: string): Promise<T | undefined> {
