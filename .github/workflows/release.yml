@@ -78,6 +78,10 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
+      - name: Check the signature of the Mac app
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 release/*/mac-universal/*.app
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installers-${{ matrix.os }}
@@ -149,10 +153,10 @@ jobs:
             echo "| macOS 13 and later, Apple Silicon and Intel | \`OrpheusApi-$VERSION-mac-universal.dmg\` |"
             echo "| Linux, x86_64 | \`OrpheusApi-$VERSION-linux-x86_64.AppImage\` |"
             echo
-            echo 'These installers are not signed yet, so your system will ask before the first launch:'
+            echo 'These installers are not signed by a verified developer yet, so your system will ask before the first launch:'
             echo
             echo '- Windows: SmartScreen shows "Windows protected your PC". Choose More info, then Run anyway.'
-            echo '- macOS: Gatekeeper blocks the first launch. Right-click the app, choose Open, then Open again.'
+            echo '- macOS: Gatekeeper blocks the first launch. Open the app once, then go to System Settings > Privacy & Security and choose Open Anyway.'
             echo '- Linux: make the AppImage executable with `chmod +x OrpheusApi-*.AppImage`.'
             echo
             echo '## Command line'

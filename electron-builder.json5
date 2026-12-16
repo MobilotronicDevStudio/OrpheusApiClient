@@ -52,6 +52,10 @@
       }
     ],
     "icon": "src/media-assets/icons/orpheus-app.png",
+    // Signed without a certificate, as Apple Silicon doesn't run an app with no valid signature.
+    // The hardened runtime would stop such an app from loading Electron's own libraries.
+    "identity": "-",
+    "hardenedRuntime": false,
     "artifactName": "OrpheusApi-${version}-mac-universal.${ext}"
   },
   "linux": {

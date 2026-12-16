@@ -14,10 +14,10 @@ Download the installer for your system from the [releases page](https://github.c
 
 ## The first launch
 
-Orpheus is in beta and the builds are not signed yet, so your system will ask before opening it the first time.
+Orpheus is in beta and the builds are not signed by a verified developer yet, so your system will ask before opening it the first time.
 
 - **Windows:** SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
-- **macOS:** Gatekeeper says the developer cannot be verified. Right-click the app, choose **Open**, then **Open** again.
+- **macOS:** Gatekeeper blocks the app. Open it once and close the message, then go to **System Settings > Privacy & Security**, scroll down to **Security** and choose **Open Anyway**.
 - **Linux:** make the file executable, then run it:
 
   ```sh
