@@ -79,7 +79,7 @@ describe('CopilotAgent', { timeout: 30_000 }, () => {
     const [launch] = servers()
 
     expect(launch.args).toContain('--available-tools=orpheus_app')
-    expect(launch.args).toEqual(expect.arrayContaining(['--disable-builtin-mcps', '--no-custom-instructions', '--disable-mcp-server=my server']))
+    expect(launch.args).toEqual(expect.arrayContaining(['--disable-builtin-mcps', '--no-custom-instructions', '--sync-session=off', '--disable-mcp-server=my server']))
     expect(launch.args!.some(arg => /^--(allow-all|yolo)/.test(arg))).toBe(false)
     expect(launch).toMatchObject({ hasProvider: false, pluginDirOnly: 'true' })
     // The token goes over stdin: other programs can read a command line.
@@ -136,6 +136,11 @@ describe('CopilotAgent', { timeout: 30_000 }, () => {
     const { chat } = session()
     expect(await chat.send('one')).toMatchObject({ stopReason: 'error', error: expect.stringMatching(/not signed in.*"copilot login" in a terminal/) })
     expect(await agent().status()).toMatchObject({ installed: true, version: '9.9.9', supported: true, signedIn: false })
+  })
+
+  it('checks the sign-in without leaving a session behind', async () => {
+    expect(await agent().status()).toMatchObject({ supported: true, signedIn: true })
+    expect(entries('session/new')).toHaveLength(0)
   })
 
   it('lists each model once, with what it costs of the plan', async () => {
