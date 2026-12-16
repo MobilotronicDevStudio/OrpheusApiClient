@@ -9,7 +9,7 @@ import { AssistantSettingsForm } from '@/ui/workspace/assistantSettingsForm'
 import { IpcChannel } from '@shared/types/ipc'
 import { DEFAULT_ASSISTANT_SETTINGS, normalizeSettings, type AssistantSettings, type ExternalEndpointStatus } from '@shared/assistant/assistantSettings'
 
-function setup(fail?: string) {
+function setup(fail?: string, statuses: () => unknown = () => []) {
   const main = { settings: normalizeSettings(DEFAULT_ASSISTANT_SETTINGS), saves: [] as AssistantSettings[] }
   const status = (): ExternalEndpointStatus => {
     const { enabled, port } = main.settings.external
@@ -27,7 +27,8 @@ function setup(fail?: string) {
       }
       case IpcChannel.ASSISTANT_EXTERNAL_STATUS: return status()
       case IpcChannel.ASSISTANT_KEY_STATUS: return { keys: [] }
-      case IpcChannel.ASSISTANT_PROVIDER_STATUS: return []
+      case IpcChannel.ASSISTANT_PROVIDER_STATUS: return statuses()
+      case IpcChannel.ASSISTANT_WSL_DISTRIBUTIONS: return ['Ubuntu']
       default: throw new Error(`Unexpected channel ${channel}`)
     }
   }
@@ -123,5 +124,51 @@ describe('AssistantSettingsForm endpoint', () => {
     expect(result).toEqual({ ok: false, error: 'Disk full' })
     expect(main.settings.external.enabled).toBe(false)
     expect(form.external?.running).toBe(false)
+  })
+})
+
+describe('AssistantSettingsForm CLI place', () => {
+  it('moves a CLI to WSL and checks it at once, leaving other edits for Save', async () => {
+    const { form, main, open } = setup()
+    await open()
+    expect(form.distributions).toEqual(['Ubuntu'])
+    form.select('codex')
+    form.draft!.approvalMode = 'allowAll'
+
+    const result = await form.runCliIn('Ubuntu')
+
+    expect(result?.ok).toBe(true)
+    expect(main.settings.cli.codex.wsl.distro).toBe('Ubuntu')
+    expect(main.settings.approvalMode).toBe('ask')
+    expect(form.draft!.approvalMode).toBe('allowAll')
+  })
+
+  it('keeps a path for each place', async () => {
+    const { form, main, open } = setup()
+    await open()
+    form.select('codex')
+    form.cliPath = 'C:\\codex.exe'
+    await form.runCliIn('Ubuntu')
+    expect(form.cliPath).toBe('')
+    form.cliPath = '/usr/bin/codex'
+    await form.runCliIn('')
+
+    expect(form.cliPath).toBe('C:\\codex.exe')
+    expect(main.settings.cli.codex).toEqual({ path: 'C:\\codex.exe', wsl: { distro: '', path: '/usr/bin/codex' } })
+  })
+
+  it('ignores a slow check that ends after a later one', async () => {
+    const answers: ((statuses: unknown) => void)[] = []
+    const { form } = setup(undefined, () => new Promise(resolve => answers.push(resolve)))
+    const slow = form.refreshStatuses()
+    const fast = form.refreshStatuses()
+    const status = (running: boolean) => [{ provider: 'ollama', kind: 'local', running }]
+    answers[1](status(true))
+    await fast
+    expect(form.checking).toBe(false)
+    answers[0](status(false))
+    await slow
+
+    expect(form.statusOf('ollama')).toMatchObject({ running: true })
   })
 })

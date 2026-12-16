@@ -14,13 +14,22 @@ import { AnthropicProvider } from './anthropicProvider';
 import { OpenAIProvider } from './openAIProvider';
 import { GeminiProvider } from './geminiProvider';
 import { ClaudeCodeAgent } from '../agents/claudeCodeAgent';
-import { CodexAgent } from '../agents/codexAgent';
+import { CodexAgent, type CodexConversation } from '../agents/codexAgent';
+import { CopilotAgent } from '../agents/copilotAgent';
+import type { CopilotConversation } from '../agents/copilotConversation';
+import { RunningConversations } from '../agents/runningConversations';
 import type { CliAgent } from '../agents/cliAgent';
+import type { CliHost } from '../agents/cliHost';
+import { LocalCliHost } from '../agents/localCliHost';
+import { Wsl } from '../agents/wsl';
+import { WslCliHost, type McpBridgeProgram } from '../agents/wslCliHost';
 import { TerminalLauncher } from '../agents/terminalLauncher';
 
 export interface ProviderEnvironment {
     /** A folder Orpheus owns, under which each CLI gets its own empty working folder. */
     cliWorkRoot: string;
+    /** Connects CLIs in WSL to Orpheus's tools. */
+    mcpBridge: McpBridgeProgram;
 }
 
 /** How long to wait for Ollama before calling it not running. */
@@ -31,6 +40,8 @@ export class AssistantProviders {
     //#region private
     private readonly keys: KeyStore;
     private readonly environment: ProviderEnvironment;
+    private readonly codexConversations = new RunningConversations<CodexConversation>();
+    private readonly copilotConversations = new RunningConversations<CopilotConversation>();
 
     private static ollama(settings: AssistantSettings): OllamaProvider {
         return new OllamaProvider({ host: settings.ollama.host, contextSize: settings.ollama.contextSize });
@@ -41,12 +52,21 @@ export class AssistantProviders {
         return Promise.race([AssistantProviders.ollama(settings).listModels(), timeout]).then(() => true, () => false);
     }
 
+    private cliHost(provider: CliProviderId, settings: AssistantSettings): CliHost {
+        const { path: localPath, wsl } = settings.cli[provider];
+        return wsl.distro && process.platform === 'win32'
+            ? new WslCliHost({ distro: wsl.distro, path: wsl.path, workDirName: provider, bridge: this.environment.mcpBridge })
+            : new LocalCliHost({ path: localPath, workDir: path.join(this.environment.cliWorkRoot, provider) });
+    }
+
     private cliAgent(provider: CliProviderId, settings: AssistantSettings): CliAgent {
         switch (provider) {
             case 'claude-code':
-                return new ClaudeCodeAgent({ path: settings.cli['claude-code'].path, workDir: path.join(this.environment.cliWorkRoot, 'claude-code') });
+                return new ClaudeCodeAgent(this.cliHost(provider, settings));
             case 'codex':
-                return new CodexAgent({ path: settings.cli.codex.path, workDir: path.join(this.environment.cliWorkRoot, 'codex') });
+                return new CodexAgent(this.cliHost(provider, settings), this.codexConversations);
+            case 'copilot':
+                return new CopilotAgent(this.cliHost(provider, settings), this.copilotConversations);
         }
     }
     //#endregion
@@ -73,6 +93,7 @@ export class AssistantProviders {
                 return new GeminiProvider({ apiKey: this.keys.getKey('gemini') });
             case 'claude-code':
             case 'codex':
+            case 'copilot':
                 return this.cliAgent(settings.provider, settings);
             case 'ollama':
             default:
@@ -86,8 +107,13 @@ export class AssistantProviders {
      *
      * @throws ProviderError when the CLI isn't installed; Error when no terminal opens.
      */
-    public openTerminal(provider: CliProviderId, action: CliTerminalAction, settings: AssistantSettings): Promise<void> {
-        return TerminalLauncher.open(this.cliAgent(provider, settings).terminalCommand(action));
+    public async openTerminal(provider: CliProviderId, action: CliTerminalAction, settings: AssistantSettings): Promise<void> {
+        return TerminalLauncher.open(await this.cliAgent(provider, settings).terminalCommand(action));
+    }
+
+    /** The WSL distributions a CLI can run in; none outside Windows. */
+    public async wslDistributions(): Promise<string[]> {
+        return process.platform === 'win32' ? new Wsl().distributions() : [];
     }
 
     /** Whether every provider is set up, checked side by side. */

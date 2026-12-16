@@ -8,33 +8,45 @@
  *   ORPHEUS_LIVE=1 pnpm vitest run src/tests/backend/assistant/live
  * - Claude Code: ORPHEUS_LIVE_CLAUDE_CODE=1 [ORPHEUS_CLAUDE_CODE_MODEL=haiku]
  * - Codex: ORPHEUS_LIVE_CODEX=1 [ORPHEUS_CODEX_MODEL=gpt-6-luna]
+ * - Copilot: ORPHEUS_LIVE_COPILOT=1 [ORPHEUS_COPILOT_MODEL=auto]
+ * On Windows, ORPHEUS_LIVE_WSL=<distribution> runs them in WSL instead.
  * Set ORPHEUS_LIVE_TRANSCRIPT=<dir> to keep each conversation for review.
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, inject, it } from 'vitest'
 import { ChatSession } from '@/backend/assistant/chatSession'
 import { ClaudeCodeAgent } from '@/backend/assistant/agents/claudeCodeAgent'
 import { CodexAgent } from '@/backend/assistant/agents/codexAgent'
+import { RunningConversations } from '@/backend/assistant/agents/runningConversations'
+import { CopilotAgent } from '@/backend/assistant/agents/copilotAgent'
+import type { CliHost } from '@/backend/assistant/agents/cliHost'
+import { LocalCliHost } from '@/backend/assistant/agents/localCliHost'
+import { WslCliHost } from '@/backend/assistant/agents/wslCliHost'
 import { fixtureServer } from '../__fixtures__/fixtureServer'
 import { PLANTED_SECRETS } from '../../../shared/assistant/__fixtures__/workspace'
 import type { AgentEvent } from '@shared/assistant/llm/chatProvider'
+import type { CliProviderId } from '@shared/assistant/assistantSettings'
 import type { AgentBackend } from '@shared/assistant/llm/agentBackend'
 
 const live = process.env.ORPHEUS_LIVE === '1'
 const env = process.env
 
-const backends: { name: string; enabled: boolean; model: string; create: (workDir: string) => AgentBackend }[] = [
-  {
-    name: 'claude-code', enabled: env.ORPHEUS_LIVE_CLAUDE_CODE === '1', model: env.ORPHEUS_CLAUDE_CODE_MODEL ?? 'haiku',
-    create: workDir => new ClaudeCodeAgent({ path: '', workDir }),
-  },
-  {
-    name: 'codex', enabled: env.ORPHEUS_LIVE_CODEX === '1', model: env.ORPHEUS_CODEX_MODEL ?? 'gpt-6-luna',
-    create: workDir => new CodexAgent({ path: '', workDir }),
-  },
+const clis: { name: CliProviderId; enabled: boolean; model: string; create: (host: CliHost) => AgentBackend }[] = [
+  { name: 'claude-code', enabled: env.ORPHEUS_LIVE_CLAUDE_CODE === '1', model: env.ORPHEUS_CLAUDE_CODE_MODEL ?? 'haiku', create: host => new ClaudeCodeAgent(host) },
+  { name: 'codex', enabled: env.ORPHEUS_LIVE_CODEX === '1', model: env.ORPHEUS_CODEX_MODEL ?? 'gpt-6-luna', create: host => new CodexAgent(host, new RunningConversations()) },
+  { name: 'copilot', enabled: env.ORPHEUS_LIVE_COPILOT === '1', model: env.ORPHEUS_COPILOT_MODEL ?? 'auto', create: host => new CopilotAgent(host, new RunningConversations()) },
 ]
+
+const distro = env.ORPHEUS_LIVE_WSL
+
+const backends = clis.map(cli => ({
+  ...cli,
+  create: (workDir: string) => cli.create(distro
+    ? new WslCliHost({ distro, path: '', workDirName: `${cli.name}-live-test`, bridge: { executable: process.execPath, script: inject('mcpBridgePath') } })
+    : new LocalCliHost({ path: '', workDir })),
+}))
 
 for (const backend of backends) {
   describe.skipIf(!live || !backend.enabled)(`live: ${backend.name} ${backend.model}`, () => {

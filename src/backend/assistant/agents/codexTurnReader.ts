@@ -12,7 +12,8 @@
  * ignored, so a newer Codex adding items or fields changes nothing.
  */
 import type { AgentEvent, AgentStopReason, ChatToolCall } from '../../../shared/assistant/llm/chatProvider';
-import type { Json } from './codexAppServer';
+import type { Json } from './jsonRpcProcess';
+import { ReplyBuffer } from './replyBuffer';
 
 /** The name Orpheus's MCP server goes by in Codex's configuration. */
 export const ORPHEUS_SERVER = 'orpheus';
@@ -21,12 +22,6 @@ export type CodexTurnOutcome =
     | { kind: 'end' }
     | { kind: 'aborted' }
     | { kind: 'error'; message: string };
-
-interface PendingReply {
-    text: string;
-    thinking: string;
-    toolCalls: ChatToolCall[];
-}
 
 function text(value: unknown): string {
     return typeof value === 'string' ? value : '';
@@ -56,31 +51,10 @@ export class CodexTurnReader {
      * once the id is known can another turn's be told apart.
      */
     private early: [string, Json][] = [];
-    private reply: PendingReply | null = null;
+    private readonly reply: ReplyBuffer;
     private finished: CodexTurnOutcome | null = null;
     /** The last error Codex reported without retrying, for a turn that then fails. */
     private lastError: string | undefined;
-
-    private pending(): PendingReply {
-        this.reply ??= { text: '', thinking: '', toolCalls: [] };
-        return this.reply;
-    }
-
-    /** Hands on the reply gathered so far as one assistant message. */
-    private flush(): void {
-        const reply = this.reply;
-        this.reply = null;
-        if (!reply || (!reply.text && !reply.thinking && !reply.toolCalls.length)) return;
-        this.emit({
-            type: 'assistant-message',
-            message: {
-                role: 'assistant',
-                content: reply.text,
-                ...(reply.thinking ? { thinking: reply.thinking } : {}),
-                ...(reply.toolCalls.length ? { toolCalls: reply.toolCalls } : {}),
-            },
-        });
-    }
 
     private forThisTurn(params: Json): boolean {
         const turnId = typeof params.turnId === 'string' ? params.turnId : (params.turn as Json | undefined)?.id;
@@ -94,29 +68,23 @@ export class CodexTurnReader {
             name: text(item.tool),
             arguments: (item.arguments && typeof item.arguments === 'object' ? item.arguments : {}) as Record<string, unknown>,
         };
-        this.pending().toolCalls.push(call);
-        this.emit({ type: 'tool-call', call });
+        this.reply.addToolCall(call);
     }
 
     private itemCompleted(item: Json): void {
         switch (item.type) {
             case 'agentMessage': {
-                const reply = this.pending();
-                const message = text(item.text);
-                if (message) reply.text = reply.text ? `${reply.text}\n\n${message}` : message;
+                this.reply.addText(text(item.text));
                 break;
             }
             case 'reasoning': {
                 const summary = Array.isArray(item.summary) ? item.summary.map(text).filter(Boolean).join('\n\n') : '';
-                if (summary) {
-                    const reply = this.pending();
-                    reply.thinking = reply.thinking ? `${reply.thinking}\n\n${summary}` : summary;
-                }
+                this.reply.addThinking(summary);
                 break;
             }
             case 'mcpToolCall': {
                 if (item.server !== ORPHEUS_SERVER) break;
-                this.flush();
+                this.reply.flush();
                 const failed = item.status === 'failed';
                 const error = (item.error as { message?: unknown } | null)?.message;
                 this.emit({
@@ -135,7 +103,7 @@ export class CodexTurnReader {
     }
 
     private turnCompleted(turn: Json): void {
-        this.flush();
+        this.reply.flush();
         switch (turn.status) {
             case 'completed':
                 this.finished = { kind: 'end' };
@@ -154,6 +122,7 @@ export class CodexTurnReader {
     //#region constructor
     constructor(emit: (event: AgentEvent) => void) {
         this.emit = emit;
+        this.reply = new ReplyBuffer(emit);
     }
     //#endregion
 
@@ -216,7 +185,7 @@ export class CodexTurnReader {
                 this.turnCompleted((params.turn ?? {}) as Json);
                 break;
             case 'orpheus/exited':
-                this.flush();
+                this.reply.flush();
                 this.finished = { kind: 'error', message: this.lastError ?? 'Codex stopped before finishing its reply.' };
                 break;
         }

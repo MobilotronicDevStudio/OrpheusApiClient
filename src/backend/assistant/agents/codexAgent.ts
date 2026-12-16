@@ -17,16 +17,16 @@
  * server, whose tool rules (sanitizing, run approvals, change proposals)
  * therefore hold exactly as in the in-app loop.
  */
-import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
 import { ProviderError, type ModelInfo } from '../../../shared/assistant/llm/chatProvider';
-import { cliCommandLine } from '../../../shared/assistant/assistantSettings';
 import { ErrorCommon } from '../../../shared/common/errorCommon';
 import { CliAgent, type CliSignIn } from './cliAgent';
 import { CliCommon } from './cliCommon';
-import { CodexAppServer, type Json } from './codexAppServer';
+import { MCP_TOKEN_VARIABLE, type CliHost, type McpConnection } from './cliHost';
+import { JsonRpcProcess, type Json } from './jsonRpcProcess';
+import type { RunningConversation, RunningConversations } from './runningConversations';
 import { CodexTurnReader, ORPHEUS_SERVER } from './codexTurnReader';
 
 const DISPLAY_NAME = 'Codex';
@@ -36,9 +36,6 @@ const DISPLAY_NAME = 'Codex';
  * Older releases may work, but untested ones are refused rather than half-working.
  */
 export const CODEX_MINIMUM_VERSION = '0.174.0';
-
-/** Carries the MCP endpoint's token from our environment into Codex's requests to it. */
-const TOKEN_VARIABLE = 'ORPHEUS_MCP_TOKEN';
 
 /**
  * Removed from Codex's environment. Orpheus itself reads OPENAI_API_KEY for
@@ -75,23 +72,20 @@ const DISABLED_FEATURES = [
 /** Identifies Orpheus to Codex, as its protocol asks of every client. */
 const CLIENT_INFO = { name: 'orpheus_api', title: 'Orpheus API', version: '1' };
 
+/** How long Codex waits for the bridge to Orpheus's tools: the first Windows program started from WSL can be slow. */
+const BRIDGE_START_SECONDS = 30;
+
 /** How long Stop waits for Codex to end the turn before stopping the process. */
 const INTERRUPT_GRACE_MS = 10_000;
 
 /** A conversation's running app-server and its thread. */
-interface Conversation {
-    server: CodexAppServer;
+export interface CodexConversation extends RunningConversation {
     threadId: string;
-    mcpUrl: string;
 }
 
 export class CodexAgent extends CliAgent {
     //#region private
-    /**
-     * The running conversations, by thread id. Kept apart from any one
-     * backend object, which Orpheus may recreate between turns.
-     */
-    private static readonly conversations = new Map<string, Conversation>();
+    private readonly conversations: RunningConversations<CodexConversation>;
 
     private static featureArgs(): string[] {
         return DISABLED_FEATURES.flatMap(feature => ['-c', `features.${feature}=false`]);
@@ -102,9 +96,9 @@ export class CodexAgent extends CliAgent {
      * each to be turned off. Only the names are read.
      */
     private async userMcpServers(): Promise<string[]> {
-        const command = this.command(['mcp', 'list', '--json', ...CodexAgent.featureArgs()]);
+        const { executable, args, env } = await this.launch(['mcp', 'list', '--json', ...CodexAgent.featureArgs()]);
         try {
-            const listed = JSON.parse(await CliCommon.capture(command.executable, command.args)) as unknown;
+            const listed = JSON.parse(await CliCommon.capture(executable, args, env)) as unknown;
             return Array.isArray(listed)
                 ? listed.map(entry => (entry as { name?: unknown }).name).filter((name): name is string => typeof name === 'string' && name !== ORPHEUS_SERVER)
                 : [];
@@ -113,9 +107,23 @@ export class CodexAgent extends CliAgent {
         }
     }
 
+    /** Orpheus's server as a Codex setting. JSON's strings and arrays of them are also TOML's. */
+    private static orpheusServer(connection: McpConnection): string {
+        const fields = connection.kind === 'http'
+            ? [`url=${JSON.stringify(connection.url)}`, `bearer_token_env_var="${MCP_TOKEN_VARIABLE}"`]
+            : [
+                `command=${JSON.stringify(connection.command)}`,
+                `args=${JSON.stringify(connection.args)}`,
+                `env={${Object.entries(connection.env).map(([name, value]) => `${name}=${JSON.stringify(value)}`).join(',')}}`,
+                `env_vars=${JSON.stringify(connection.inherit)}`,
+                `startup_timeout_sec=${BRIDGE_START_SECONDS}`,
+            ];
+        // Orpheus asks the user itself, inside its tools, so Codex needn't.
+        return `mcp_servers.${ORPHEUS_SERVER}={${fields.join(',')},default_tools_approval_mode="approve"}`;
+    }
+
     /** Starts an app-server and introduces Orpheus to it; with Orpheus's tools when `mcp` is given. */
-    private async openServer(mcp?: AgentTurnRequest['mcp']): Promise<CodexAppServer> {
-        mkdirSync(this.options.workDir, { recursive: true });
+    private async openServer(mcp?: AgentTurnRequest['mcp']): Promise<JsonRpcProcess> {
         const args = ['app-server', ...CodexAgent.featureArgs(), '-c', 'web_search="disabled"'];
         if (mcp) {
             for (const name of await this.userMcpServers()) {
@@ -125,16 +133,17 @@ export class CodexAgent extends CliAgent {
                 }
                 args.push('-c', `mcp_servers.${name}.enabled=false`);
             }
-            // Orpheus asks the user itself, inside its tools, so Codex needn't.
-            const url = JSON.stringify(mcp.url);
-            args.push('-c', `mcp_servers.${ORPHEUS_SERVER}={url=${url},bearer_token_env_var="${TOKEN_VARIABLE}",default_tools_approval_mode="approve"}`);
+            args.push('-c', CodexAgent.orpheusServer(await this.host.connect(mcp)));
         }
-        const command = this.command(args);
-        const server = new CodexAppServer({
-            ...command,
-            cwd: this.options.workDir,
-            env: CliCommon.environment(REMOVED_VARIABLES, mcp ? { [TOKEN_VARIABLE]: mcp.token } : {}),
+        const server = new JsonRpcProcess({
+            displayName: DISPLAY_NAME,
+            ...await this.launch(args, {
+                inWorkDir: true,
+                remove: REMOVED_VARIABLES,
+                add: mcp ? { [MCP_TOKEN_VARIABLE]: mcp.token } : {},
+            }),
         });
+        server.start();
         try {
             await server.request('initialize', { clientInfo: CLIENT_INFO });
             server.notify('initialized');
@@ -146,15 +155,11 @@ export class CodexAgent extends CliAgent {
     }
 
     /** Whether Codex is signed in, and on which plan; never the account itself. */
-    private static async account(server: CodexAppServer): Promise<CliSignIn> {
+    private static async account(server: JsonRpcProcess): Promise<CliSignIn> {
         const reply = await server.request('account/read', {});
         const account = reply.account as { planType?: unknown } | null | undefined;
         if (!account) return { signedIn: false };
         return { signedIn: true, ...(typeof account.planType === 'string' ? { plan: account.planType } : {}) };
-    }
-
-    private static notSignedIn(): ProviderError {
-        return new ProviderError(`${DISPLAY_NAME} is not signed in. Sign in from the assistant panel, or run "${cliCommandLine('codex', 'signIn')}" in a terminal, then try again.`);
     }
 
     private static toModel(entry: Json): ModelInfo | null {
@@ -171,16 +176,15 @@ export class CodexAgent extends CliAgent {
     }
 
     /** The conversation to continue, or a new one when there is none or it can't go on. */
-    private async conversationFor(request: AgentTurnRequest): Promise<Conversation> {
-        const existing = request.resumeId ? CodexAgent.conversations.get(request.resumeId) : undefined;
-        if (existing?.server.running && existing.mcpUrl === request.mcp.url) return existing;
-        if (existing) await this.endConversation(request.resumeId!);
+    private async conversationFor(request: AgentTurnRequest): Promise<CodexConversation> {
+        const existing = request.resumeId ? await this.conversations.resume(request.resumeId, request.mcp.url) : undefined;
+        if (existing) return existing;
 
         const server = await this.openServer(request.mcp);
         try {
-            if (!(await CodexAgent.account(server)).signedIn) throw CodexAgent.notSignedIn();
+            if (!(await CodexAgent.account(server)).signedIn) throw this.notSignedIn();
             const reply = await server.request('thread/start', {
-                cwd: this.options.workDir,
+                cwd: await this.host.workDir(),
                 model: request.model,
                 baseInstructions: request.system,
                 // Nothing to write and nothing to ask: Orpheus's tools are the only way to act.
@@ -191,8 +195,8 @@ export class CodexAgent extends CliAgent {
             });
             const threadId = (reply.thread as Json | undefined)?.id;
             if (typeof threadId !== 'string') throw new ProviderError(`${DISPLAY_NAME} didn't start a conversation.`);
-            const conversation = { server, threadId, mcpUrl: request.mcp.url };
-            CodexAgent.conversations.set(threadId, conversation);
+            const conversation = { process: server, threadId, mcpUrl: request.mcp.url };
+            this.conversations.add(threadId, conversation);
             return conversation;
         } catch (error) {
             await server.close();
@@ -201,8 +205,8 @@ export class CodexAgent extends CliAgent {
     }
 
     /** Runs one turn on the conversation's thread, until Codex says it ended. */
-    private async turn(conversation: Conversation, request: AgentTurnRequest, reader: CodexTurnReader): Promise<void> {
-        const { server, threadId } = conversation;
+    private async turn(conversation: CodexConversation, request: AgentTurnRequest, reader: CodexTurnReader): Promise<void> {
+        const { process: server, threadId } = conversation;
         let turnId: string | undefined;
         let killTimer: NodeJS.Timeout | undefined;
         let stopListening = () => {};
@@ -247,8 +251,8 @@ export class CodexAgent extends CliAgent {
     }
 
     /** Words fit for the user, for a turn that failed. */
-    private static describeFailure(message: string): string {
-        if (/not (logged|signed) in|unauthori[sz]ed|\b401\b|login required/i.test(message)) return CodexAgent.notSignedIn().message;
+    private describeFailure(message: string): string {
+        if (/not (logged|signed) in|unauthori[sz]ed|\b401\b|login required/i.test(message)) return this.notSignedIn().message;
         return message.startsWith(DISPLAY_NAME) ? message : `${DISPLAY_NAME}: ${message}`;
     }
     //#endregion
@@ -299,31 +303,36 @@ export class CodexAgent extends CliAgent {
     }
     //#endregion
 
+    //#region constructor
+    constructor(host: CliHost, conversations: RunningConversations<CodexConversation>) {
+        super(host);
+        this.conversations = conversations;
+    }
+    //#endregion
+
     //#region public
     public readonly id = 'codex';
 
     public async runTurn(request: AgentTurnRequest): Promise<AgentTurnResult> {
         if (request.signal?.aborted) return { stopReason: 'aborted', resumeId: request.resumeId };
         const reader = new CodexTurnReader(request.onEvent);
-        let conversation: Conversation | undefined;
+        let conversation: CodexConversation | undefined;
         try {
             conversation = await this.conversationFor(request);
             await this.turn(conversation, request, reader);
             const outcome = reader.outcome!;
             const stopReason = CodexTurnReader.stopReason(outcome);
             return outcome.kind === 'error'
-                ? { stopReason, resumeId: conversation.threadId, error: CodexAgent.describeFailure(outcome.message) }
+                ? { stopReason, resumeId: conversation.threadId, error: this.describeFailure(outcome.message) }
                 : { stopReason, resumeId: conversation.threadId };
         } catch (error) {
             const message = error instanceof ProviderError ? error.message : ErrorCommon.messageOf(error);
-            return { stopReason: 'error', resumeId: conversation?.threadId ?? request.resumeId, error: CodexAgent.describeFailure(message) };
+            return { stopReason: 'error', resumeId: conversation?.threadId ?? request.resumeId, error: this.describeFailure(message) };
         }
     }
 
     public async endConversation(resumeId: string): Promise<void> {
-        const conversation = CodexAgent.conversations.get(resumeId);
-        CodexAgent.conversations.delete(resumeId);
-        await conversation?.server.close();
+        await this.conversations.end(resumeId);
     }
     //#endregion
 }

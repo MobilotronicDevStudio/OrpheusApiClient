@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { nextCliStep, waitUntilReady } from '@/ui/assistant/cliSetup'
+import { cliPlaces, nextCliStep, waitUntilReady } from '@/ui/assistant/cliSetup'
 import { cliCommandLine } from '@shared/assistant/assistantSettings'
 
 const ready = { provider: 'claude-code', installed: true, path: 'claude', version: '9.9.9', supported: true, signedIn: true } as const
@@ -15,6 +15,13 @@ describe('nextCliStep', () => {
       .toEqual({ key: 'assistant.cliSetup.notInstalled' })
   })
 
+  it('says where the step is, for a CLI in WSL', () => {
+    expect(nextCliStep('codex', { provider: 'codex', distro: 'Ubuntu', installed: false, error: 'not found' }))
+      .toEqual({ key: 'assistant.cliSetup.notInstalledWsl', distro: 'Ubuntu' })
+    expect(nextCliStep('codex', { ...ready, provider: 'codex', distro: 'Ubuntu', signedIn: false }))
+      .toEqual({ key: 'assistant.cliSetup.notSignedIn', action: 'signIn', command: 'codex login', distro: 'Ubuntu' })
+  })
+
   it('asks to update before signing in', () => {
     expect(nextCliStep('claude-code', { ...ready, supported: false, signedIn: false }))
       .toEqual({ key: 'assistant.cliSetup.updateNeeded', action: 'update', command: 'claude update' })
@@ -24,6 +31,17 @@ describe('nextCliStep', () => {
     expect(nextCliStep('claude-code', { ...ready, signedIn: false }))
       .toEqual({ key: 'assistant.cliSetup.notSignedIn', action: 'signIn', command: 'claude auth login' })
     expect(cliCommandLine('claude-code', 'signIn')).toBe('claude auth login')
+  })
+})
+
+describe('cliPlaces', () => {
+  it('offers this computer and each distribution, keeping a removed one in use', () => {
+    expect(cliPlaces('', ['Ubuntu'])).toEqual(['', 'Ubuntu'])
+    expect(cliPlaces('Gone', ['Ubuntu'])).toEqual(['', 'Ubuntu', 'Gone'])
+  })
+
+  it('offers none without WSL', () => {
+    expect(cliPlaces('', [])).toEqual([])
   })
 })
 

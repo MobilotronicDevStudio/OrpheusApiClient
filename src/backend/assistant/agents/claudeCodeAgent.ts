@@ -11,13 +11,12 @@
  * run approvals, change proposals) therefore hold exactly as in the in-app
  * loop.
  */
-import { mkdirSync } from 'node:fs';
 import type { AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
 import { ProviderError, type ModelInfo } from '../../../shared/assistant/llm/chatProvider';
-import { cliCommandLine } from '../../../shared/assistant/assistantSettings';
 import { CliAgent, type CliSignIn } from './cliAgent';
 import { ErrorCommon } from '../../../shared/common/errorCommon';
 import { CliCommon } from './cliCommon';
+import { MCP_TOKEN_VARIABLE, type McpConnection } from './cliHost';
 import { ClaudeStreamReader } from './claudeStreamReader';
 import { ClaudeModels } from './claudeModels';
 
@@ -29,9 +28,6 @@ const DISPLAY_NAME = 'Claude Code';
  */
 export const CLAUDE_CODE_MINIMUM_VERSION = '2.1.337';
 
-/** Carries the MCP endpoint's token from our environment into the CLI's header. */
-const TOKEN_VARIABLE = 'ORPHEUS_MCP_TOKEN';
-
 /**
  * Removed from the CLI's environment. Orpheus itself reads ANTHROPIC_API_KEY
  * for its API provider; inherited by Claude Code, it would bill the API
@@ -39,8 +35,11 @@ const TOKEN_VARIABLE = 'ORPHEUS_MCP_TOKEN';
  */
 const REMOVED_VARIABLES = ['ANTHROPIC_API_KEY'];
 
-/** Flags that keep a CLI run clear of the user's own Claude Code setup: no tools, settings, MCP servers or commands. */
-const ISOLATION_ARGS = ['--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands'];
+/**
+ * Flags that keep a CLI run clear of the user's own Claude Code setup: no tools, settings, MCP servers or commands.
+ * The empty values are written with "=" because wsl.exe refuses an empty argument.
+ */
+const ISOLATION_ARGS = ['--tools=', '--strict-mcp-config', '--setting-sources=', '--disable-slash-commands'];
 
 /**
  * The working folder must stay the same between turns: Claude Code files a
@@ -48,12 +47,16 @@ const ISOLATION_ARGS = ['--tools', '', '--strict-mcp-config', '--setting-sources
  */
 export class ClaudeCodeAgent extends CliAgent {
     //#region private
-    private arguments(request: AgentTurnRequest): string[] {
-        const mcpConfig = JSON.stringify({
-            mcpServers: {
-                orpheus: { type: 'http', url: request.mcp.url, headers: { Authorization: `Bearer \${${TOKEN_VARIABLE}}` } },
-            },
-        });
+    /** Orpheus's server as Claude Code configures it, which fills in the token from the environment. */
+    private static orpheusServer(connection: McpConnection): Record<string, unknown> {
+        const token = `\${${MCP_TOKEN_VARIABLE}}`;
+        return connection.kind === 'http'
+            ? { type: 'http', url: connection.url, headers: { Authorization: `Bearer ${token}` } }
+            : { type: 'stdio', command: connection.command, args: connection.args, env: { ...connection.env, [MCP_TOKEN_VARIABLE]: token } };
+    }
+
+    private arguments(request: AgentTurnRequest, connection: McpConnection): string[] {
+        const mcpConfig = JSON.stringify({ mcpServers: { orpheus: ClaudeCodeAgent.orpheusServer(connection) } });
         return [
             '--print',
             '--output-format', 'stream-json',
@@ -73,10 +76,8 @@ export class ClaudeCodeAgent extends CliAgent {
     }
 
     /** Words fit for the user, for a turn that failed. */
-    private static describeFailure(message: string): string {
-        if (/not logged in|please run \/login/i.test(message)) {
-            return `${DISPLAY_NAME} is not signed in. Sign in from the assistant panel, or run "${cliCommandLine('claude-code', 'signIn')}" in a terminal, then try again.`;
-        }
+    private describeFailure(message: string): string {
+        if (/not logged in|please run \/login/i.test(message)) return this.notSignedIn().message;
         return `${DISPLAY_NAME}: ${message}`;
     }
 
@@ -91,7 +92,7 @@ export class ClaudeCodeAgent extends CliAgent {
         const message = outcome?.kind === 'error'
             ? outcome.message
             : run.stderr || `exited with code ${run.exitCode} before finishing its reply.`;
-        return { stopReason: 'error', resumeId, error: ClaudeCodeAgent.describeFailure(message) };
+        return { stopReason: 'error', resumeId, error: this.describeFailure(message) };
     }
     //#endregion
 
@@ -111,8 +112,8 @@ export class ClaudeCodeAgent extends CliAgent {
      * Its output names the account, so none of it goes into an error.
      */
     protected async checkSignIn(): Promise<CliSignIn> {
-        const command = this.command(['auth', 'status', '--json']);
-        const { stdout } = await CliCommon.output(command.executable, command.args);
+        const { executable, args, env } = await this.launch(['auth', 'status', '--json']);
+        const { stdout } = await CliCommon.output(executable, args, env);
         let auth: { loggedIn?: unknown; subscriptionType?: unknown };
         try {
             auth = JSON.parse(stdout) as typeof auth;
@@ -129,18 +130,19 @@ export class ClaudeCodeAgent extends CliAgent {
         if (!(await this.checkSignIn()).signedIn) {
             throw new ProviderError(`Sign in to ${DISPLAY_NAME} to see your models.`);
         }
-        mkdirSync(this.options.workDir, { recursive: true });
+        const launch = await this.launch(
+            ['--print', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ISOLATION_ARGS],
+            { inWorkDir: true, remove: REMOVED_VARIABLES },
+        );
         let reply: ReturnType<typeof ClaudeModels.readReply>;
         const run = await CliCommon.run({
-            ...this.command(['--print', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ISOLATION_ARGS]),
-            cwd: this.options.workDir,
-            env: CliCommon.environment(REMOVED_VARIABLES, {}),
+            ...launch,
             stdin: ClaudeModels.request(),
             onLine: line => { reply ??= ClaudeModels.readReply(line); },
         });
         if (reply?.kind === 'models' && reply.models.length) return reply.models;
         const message = reply?.kind === 'error' ? reply.message : run.stderr || 'it did not list its models.';
-        throw new ProviderError(ClaudeCodeAgent.describeFailure(message));
+        throw new ProviderError(this.describeFailure(message));
     }
     //#endregion
 
@@ -150,12 +152,13 @@ export class ClaudeCodeAgent extends CliAgent {
     public async runTurn(request: AgentTurnRequest): Promise<AgentTurnResult> {
         const reader = new ClaudeStreamReader(request.onEvent);
         try {
-            mkdirSync(this.options.workDir, { recursive: true });
-            const command = this.command(this.arguments(request));
+            const launch = await this.launch(this.arguments(request, await this.host.connect(request.mcp)), {
+                inWorkDir: true,
+                remove: REMOVED_VARIABLES,
+                add: { [MCP_TOKEN_VARIABLE]: request.mcp.token },
+            });
             const run = await CliCommon.run({
-                ...command,
-                cwd: this.options.workDir,
-                env: CliCommon.environment(REMOVED_VARIABLES, { [TOKEN_VARIABLE]: request.mcp.token }),
+                ...launch,
                 stdin: request.userText,
                 signal: request.signal,
                 onLine: line => reader.readLine(line),
@@ -164,7 +167,7 @@ export class ClaudeCodeAgent extends CliAgent {
             return this.result(reader, run);
         } catch (error) {
             reader.end();
-            const message = error instanceof ProviderError ? error.message : ClaudeCodeAgent.describeFailure(ErrorCommon.messageOf(error));
+            const message = error instanceof ProviderError ? error.message : this.describeFailure(ErrorCommon.messageOf(error));
             return { stopReason: 'error', resumeId: reader.sessionId, error: message };
         }
     }

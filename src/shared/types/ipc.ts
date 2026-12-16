@@ -96,6 +96,8 @@ export enum IpcChannel {
   ASSISTANT_PROVIDER_STATUS = 'assistant:provider-status',
   /** Opens a terminal running a CLI's sign-in or update, for the user to finish there. */
   ASSISTANT_CLI_TERMINAL = 'assistant:cli-terminal',
+  /** The WSL distributions a CLI can run in; none outside Windows. */
+  ASSISTANT_WSL_DISTRIBUTIONS = 'assistant:wsl-distributions',
   /** Replaces the endpoint's access token; registered clients must be updated. */
   ASSISTANT_EXTERNAL_REGENERATE = 'assistant:external-regenerate',
   /** Origins the egress guard lets assistant-influenced requests reach. */

@@ -807,10 +807,14 @@ export default {
       gemini: 'Gemini',
       'claude-code': 'Claude Code',
       codex: 'Codex',
+      copilot: 'Copilot',
       geminiFreeTier: 'On Google’s free tier, Google may use your requests and responses to improve its products, and people may review them, unless you are in the EEA, Switzerland or the UK. Do not send personal or confidential data on the free tier.'
     },
     cli: {
       installed: 'Installed · version {version}',
+      runsIn: 'Runs in',
+      thisComputer: 'Windows',
+      wslDistro: '{distro} (WSL)',
       location: 'Location',
       pathLabel: 'Path to {provider}',
       pathPlaceholder: 'Found automatically',
@@ -821,11 +825,13 @@ export default {
     },
     cliSetup: {
       notInstalled: '{provider} isn’t installed on this computer. Install it, then check again.',
+      notInstalledWsl: '{provider} isn’t ready in {distro}. Install it there, then check again.',
       updateNeeded: 'Your {provider} is older than Orpheus supports. Update it, then check again.',
       notSignedIn: '{provider} isn’t signed in. Sign in with your own account to use it.',
       signIn: 'Sign in in a terminal',
       update: 'Update in a terminal',
       orRun: 'Or run “{command}” in a terminal yourself.',
+      orRunWsl: 'Or run “{command}” in {distro} yourself.',
       waiting: 'Finish in the terminal window. Orpheus will notice when you’re done.',
       noModels: 'Models appear once {provider} is ready'
     },
@@ -855,6 +861,7 @@ export default {
     about: {
       'claude-code': 'Uses your Claude subscription, through Claude Code installed on this computer.',
       codex: 'Uses your ChatGPT plan, through Codex installed on this computer.',
+      copilot: 'Uses your GitHub Copilot plan, through Copilot CLI installed on this computer.',
       anthropic: 'Pay as you go, with an API key from the Anthropic Console.',
       openai: 'Pay as you go, with an API key from the OpenAI Platform.',
       gemini: 'An API key from Google AI Studio, on its free tier or paid.',

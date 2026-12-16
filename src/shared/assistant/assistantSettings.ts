@@ -11,9 +11,20 @@ export type ApprovalMode = 'ask' | 'allowAll';
  * Coding-agent CLIs the user has installed and signed in to with their own
  * subscription. Orpheus runs them; it never handles their sign-in.
  */
-export type CliProviderId = 'claude-code' | 'codex';
+export type CliProviderId = 'claude-code' | 'codex' | 'copilot';
 
-export const CLI_PROVIDERS: readonly CliProviderId[] = ['claude-code', 'codex'];
+export const CLI_PROVIDERS: readonly CliProviderId[] = ['claude-code', 'codex', 'copilot'];
+
+export interface CliLocation {
+    /** Where the CLI is on this computer; empty to find it on the PATH. */
+    path: string;
+    wsl: {
+        /** The WSL distribution to run the CLI in; empty to run it on this computer. */
+        distro: string;
+        /** Where the CLI is in the distribution; empty to find it. */
+        path: string;
+    };
+}
 
 /** Steps only the user can take with a CLI, in a terminal of their own. */
 export type CliTerminalAction = 'signIn' | 'update';
@@ -25,6 +36,7 @@ export type CliTerminalAction = 'signIn' | 'update';
 export const CLI_PROGRAMS: Record<CliProviderId, { program: string } & Record<CliTerminalAction, readonly string[]>> = {
     'claude-code': { program: 'claude', signIn: ['auth', 'login'], update: ['update'] },
     codex: { program: 'codex', signIn: ['login'], update: ['update'] },
+    copilot: { program: 'copilot', signIn: ['login'], update: ['update'] },
 };
 
 /** A step as the user would type it, e.g. "claude auth login". */
@@ -72,8 +84,8 @@ export interface AssistantSettings {
         enabled: boolean;
         port: number;
     };
-    /** Where each CLI is installed; empty to find it on the PATH. */
-    cli: Record<CliProviderId, { path: string }>;
+    /** Where each CLI runs. */
+    cli: Record<CliProviderId, CliLocation>;
 }
 
 /** Matches DEFAULT_EXTERNAL_PORT in the main process. */
@@ -81,11 +93,15 @@ const DEFAULT_EXTERNAL_PORT = 47_319;
 
 export const DEFAULT_ASSISTANT_SETTINGS: AssistantSettings = {
     provider: 'ollama',
-    models: { ollama: '', anthropic: '', openai: '', gemini: '', 'claude-code': '', codex: '' },
+    models: { ollama: '', anthropic: '', openai: '', gemini: '', 'claude-code': '', codex: '', copilot: '' },
     approvalMode: 'ask',
     ollama: { host: 'http://127.0.0.1:11434', contextSize: 16_384 },
     external: { enabled: false, port: DEFAULT_EXTERNAL_PORT },
-    cli: { 'claude-code': { path: '' }, codex: { path: '' } },
+    cli: {
+        'claude-code': { path: '', wsl: { distro: '', path: '' } },
+        codex: { path: '', wsl: { distro: '', path: '' } },
+        copilot: { path: '', wsl: { distro: '', path: '' } },
+    },
 };
 
 export function normalizeSettings(value: unknown): AssistantSettings {
@@ -115,11 +131,18 @@ export function normalizeSettings(value: unknown): AssistantSettings {
 }
 
 function normalizeCli(value: unknown): AssistantSettings['cli'] {
-    const stored = (value && typeof value === 'object' ? value : {}) as Record<string, { path?: unknown } | undefined>;
+    const stored = (value && typeof value === 'object' ? value : {}) as Record<string, { path?: unknown; wsl?: { distro?: unknown; path?: unknown } } | undefined>;
+    const text = (field: unknown) => (typeof field === 'string' ? field.trim() : '');
     const cli = {} as AssistantSettings['cli'];
     for (const provider of CLI_PROVIDERS) {
-        const path = stored[provider]?.path;
-        cli[provider] = { path: typeof path === 'string' ? path.trim() : '' };
+        const location = stored[provider];
+        cli[provider] = {
+            path: text(location?.path),
+            wsl: {
+                distro: text(location?.wsl?.distro),
+                path: text(location?.wsl?.path),
+            },
+        };
     }
     return cli;
 }
@@ -157,9 +180,11 @@ export interface ExternalEndpointStatus {
 
 /** What the settings dialog may know about an installed CLI. */
 export type CliStatus =
-    | { provider: CliProviderId; installed: false; error: string }
+    | { provider: CliProviderId; distro?: string; installed: false; error: string }
     | {
         provider: CliProviderId;
+        /** The WSL distribution it runs in; absent on this computer. */
+        distro?: string;
         installed: true;
         path: string;
         version: string;
