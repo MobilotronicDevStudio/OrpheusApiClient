@@ -25,7 +25,7 @@ const differences = [
   },
   {
     title: 'Works with your coding agent',
-    text: 'Run the assistant on the Claude or ChatGPT plan you already have through Claude Code or Codex, and let your agent use Orpheus from its own shell.',
+    text: 'Run the assistant on the Claude, ChatGPT or GitHub Copilot plan you already have, through the CLI you already use, and let your agent use Orpheus from its own shell.',
     href: '#agents',
   },
   {
@@ -38,7 +38,7 @@ const differences = [
 const assistantPoints = [
   {
     title: 'Bring your own model',
-    text: 'Use the Claude or ChatGPT subscription you already have through Claude Code or Codex, run it locally with Ollama, or bring an Anthropic, OpenAI or Gemini key. Keys are encrypted by your operating system and never reach the window.',
+    text: 'Use the Claude, ChatGPT or Copilot subscription you already have through Claude Code, Codex or Copilot CLI, run it locally with Ollama, or bring an Anthropic, OpenAI or Gemini key. Keys are encrypted by your operating system and never reach the window.',
   },
   {
     title: 'Redacted, always',
@@ -79,11 +79,15 @@ const brokenSequence = [
 const agentsInOrpheus = [
   {
     title: 'Your subscription, no key',
-    text: 'Choose Claude Code or Codex in the chat header and the assistant runs on the plan you already pay for, within its usage limits, with the CLI\'s own model list.',
+    text: 'Choose Claude Code, Codex or Copilot in the chat header and the assistant runs on the plan you already pay for, within its usage limits, with the CLI\'s own model list.',
   },
   {
     title: 'Only Orpheus\'s tools',
     text: 'The CLI runs with its own shell, file and web tools switched off. The model works through Orpheus\'s tools, with the same redaction, approvals and diffs as every other provider.',
+  },
+  {
+    title: 'In WSL too',
+    text: 'On Windows, the CLI can live in a WSL distribution. Choose where it runs in the settings. It reaches Orpheus without opening anything to the network.',
   },
   {
     title: 'Your sign-in stays yours',
@@ -197,7 +201,7 @@ const sent = [
 
 <SiteLayout
   title="Orpheus API: an API client with an assistant that does the work and never sees your secrets"
-  description="Orpheus is a free, open source API client for Windows, macOS and Linux. Its assistant runs requests and collections through redacted, approved tools, on your own key, a local model or your Claude Code or Codex subscription, and your coding agent can use it from the command line. No paid tier, no account."
+  description="Orpheus is a free, open source API client for Windows, macOS and Linux. Its assistant runs requests and collections through redacted, approved tools, on your own key, a local model or your Claude, ChatGPT or Copilot subscription, and your coding agent can use it from the command line. No paid tier, no account."
 >
   <div class="container layout">
     <nav class="index" aria-label="On this page">
@@ -213,8 +217,8 @@ const sent = [
         <h1 class="display">An API client with an assistant that does the work and never sees your secrets.</h1>
         <p class="lead">
           Orpheus sends requests, keeps versions of their bodies and scripts, and runs whole collections. Its
-          assistant runs them for you, explains what failed and writes the tests, on your Claude Code or Codex
-          subscription if you have one.
+          assistant runs them for you, explains what failed and writes the tests, on your Claude, ChatGPT or
+          Copilot subscription if you have one.
         </p>
         <div class="cta">
           <DownloadButton release={release} />
@@ -270,12 +274,12 @@ const sent = [
         <p class="eyebrow">Coding agents</p>
         <h2 class="display">The agent you already use, <em>on both sides.</em></h2>
         <p class="lead">
-          Orpheus runs Claude Code and Codex as its assistant, on your own subscription. And your coding agent, whichever
+          Orpheus runs Claude Code, Codex or Copilot as its assistant, on your own subscription. And your coding agent, whichever
           you use, runs Orpheus from its shell to read, send and check the collections in your project.
         </p>
 
         <p class="group">In Orpheus: your plan powers the assistant</p>
-        <div class="panel mist cols">
+        <div class="panel mist cols pairs">
           {agentsInOrpheus.map(point => (
             <div>
               <h3>{point.title}</h3>
@@ -305,7 +309,7 @@ const sent = [
         </div>
 
         <p class="more">
-          <a class="link" href={url('docs/assistant/overview/#coding-clis')}>Set up Claude Code or Codex →</a>
+          <a class="link" href={url('docs/assistant/overview/#coding-clis')}>Set up Claude Code, Codex or Copilot →</a>
           <a class="link" href={url('docs/guides/command-line/#use-with-coding-agents')}>Use Orpheus from your agent →</a>
         </p>
       </section>
@@ -676,6 +680,10 @@ const sent = [
     font-weight: 600;
   }
 
+  .cols.pairs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .cols p {
     margin: 0;
     color: var(--text-soft);
@@ -954,6 +962,7 @@ const sent = [
 
     .facts,
     .cols,
+    .cols.pairs,
     .compare,
     .features,
     .platforms {

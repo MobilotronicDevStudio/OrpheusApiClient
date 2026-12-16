@@ -39,11 +39,21 @@ You can also set a key with an environment variable before starting Orpheus:
 
 Instead of an API key, the assistant can use a coding CLI you have installed and signed in to, on your own subscription and within its usage limits. The model list is the CLI's own, exactly as its model picker shows it. **Assistant settings** shows whether each CLI was found, its version, and whether it is signed in.
 
+Orpheus needs at least these versions:
+
+| CLI | Oldest version |
+|---|---|
+| Claude Code | 2.1.348 |
+| Codex | 0.174.0 |
+| Copilot CLI | 1.0.128 |
+
 If the CLI isn't signed in, or is too old for Orpheus, the chat panel says so and offers **Sign in in a terminal** (or **Update in a terminal**). This opens a terminal window running the CLI's own sign-in (`claude auth login` for Claude Code, `codex login` for Codex, `copilot login` for Copilot). You sign in there with your own account; Orpheus never signs in for you and never reads the CLI's sign-in. Orpheus notices when you're done and loads your models. You can also run the command yourself and select **Check again**.
 
 Orpheus runs the CLI with all of the CLI's own tools switched off (no shell, no files, no web), so the model can only use Orpheus's tools, under the same rules as the other providers. Your conversations go to the CLI's vendor. Orpheus asks the CLI not to save them on your computer. Copilot has no setting for that and keeps them in its own history; Orpheus turns off its sync to your GitHub account for them.
 
 The CLI stays open for as long as the conversation does. If it stops unexpectedly, send your next message: Orpheus starts it again and tells it what was said so far. A conversation ends when you start a new chat or close Orpheus.
+
+Switching the chat to or from a CLI, or moving the CLI between Windows and WSL, starts a new conversation, because the CLI holds the conversation itself.
 
 Orpheus finds the CLI on your `PATH` and in the folder its installer uses. To use another copy, set its path in **Assistant settings**. On Windows, use the CLI's native build: a copy installed with npm can only run through a command shell, which Orpheus does not use.
 
@@ -56,8 +66,6 @@ Everything else works the same: sign-in and updates open a terminal in that dist
 When you have a WSL distribution, the chat header shows where the CLI runs, such as **Codex (Ubuntu)** or **Codex (Windows)**.
 
 Checking a CLI starts its distribution if it isn't running, so the first check can take a little longer.
-
-Switching the chat to or from a CLI, or moving the CLI between Windows and WSL, starts a new conversation, because the CLI holds the conversation itself.
 
 ### Ollama settings
 

@@ -10,6 +10,7 @@ Orpheus is in beta. These are known, and most are on the list.
 - **No auto-update.** New versions mean a new download.
 - **Responses over 20 MB fail.** Raise the limit in a request's **Options** tab, or with `--max-response-size` on the command line.
 - **No request history.** A response lives in its tab and is gone when you close it.
+- **Assistant chats are not saved.** A conversation is gone when you start a new one or close Orpheus.
 - **Postman scripts are not converted.** Imported Postman collections keep their requests but not their `pm` scripts.
 
 Found something else? [Open an issue](https://github.com/MobilotronicDevStudio/OrpheusApiClient/issues).

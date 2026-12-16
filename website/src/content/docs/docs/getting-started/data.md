@@ -27,12 +27,14 @@ Most files live in a `data` folder inside the app's user data folder:
 | `data/cookies.json` | The cookie jar. |
 | `data/session.json` | Open tabs, so they come back after a restart. |
 | `data/appearance.json` | The theme chosen under **Settings > Theme**. |
-| `data/assistant-settings.json` | Assistant provider, model and approval mode, and where each coding CLI is if you set it. |
+| `data/assistant-settings.json` | Assistant provider, model and approval mode, and where each coding CLI runs. |
 | `data/assistant-keys.json` | Provider API keys, encrypted by your operating system. |
 | `data/assistant-endpoint.json` | The access token of the [MCP endpoint](/OrpheusApiClient/docs/assistant/external/), encrypted by your operating system. |
 | `data/assistant-known-origins.json` | Hosts you have sent requests to, used by the [egress check](/OrpheusApiClient/docs/assistant/safety/#no-new-destinations). |
 
-Next to `data`, the user data folder also holds `assistant-cli`: an empty working folder for each [coding CLI](/OrpheusApiClient/docs/assistant/overview/#coding-clis) the assistant runs, kept so a conversation can continue.
+Next to `data`, the user data folder also holds `assistant-cli`: an empty working folder for each [coding CLI](/OrpheusApiClient/docs/assistant/overview/#coding-clis) the assistant runs. A CLI that runs in WSL has its folder in the distribution instead, in `~/.cache/orpheus-api`.
+
+Orpheus doesn't save chats with the assistant: they are gone when you close it. Copilot keeps its own copy, in its own folder.
 
 A collection you saved to a location of your choice stays there. Orpheus only remembers its path.
 
