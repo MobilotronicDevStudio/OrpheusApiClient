@@ -29,7 +29,7 @@ body:
     attributes:
       label: Version
       description: From the name of the file you downloaded, or `orpheus --version`.
-      placeholder: 0.1.0-beta.5
+      placeholder: 0.1.0-beta.9
     validations:
       required: true
   - type: dropdown
@@ -42,6 +42,12 @@ body:
         - Linux
     validations:
       required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: System version
+      description: On a Mac, say whether it is Apple Silicon or Intel.
+      placeholder: Windows 11, macOS 15 on Apple Silicon, Ubuntu 26.04
   - type: dropdown
     id: where
     attributes:
@@ -53,6 +59,18 @@ body:
         - The website or docs
     validations:
       required: true
+  - type: dropdown
+    id: assistant
+    attributes:
+      label: Assistant
+      description: If the assistant was involved, what it was running on.
+      options:
+        - Claude Code
+        - Codex
+        - Copilot
+        - Claude Code, Codex or Copilot in WSL
+        - Ollama
+        - Anthropic, OpenAI or Gemini with an API key
   - type: textarea
     id: logs
     attributes:
