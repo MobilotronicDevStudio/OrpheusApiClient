@@ -63,6 +63,8 @@ function orpheusServer() {
 }
 
 const threads = new Map();
+// After a recap of an earlier conversation, what the user says comes last.
+const userWords = text => text.split('</earlier_conversation>\n\n').at(-1);
 let turns = 0;
 let slowTurn = null;
 

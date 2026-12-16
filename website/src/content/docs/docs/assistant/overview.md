@@ -41,7 +41,9 @@ Instead of an API key, the assistant can use a coding CLI you have installed and
 
 If the CLI isn't signed in, or is too old for Orpheus, the chat panel says so and offers **Sign in in a terminal** (or **Update in a terminal**). This opens a terminal window running the CLI's own sign-in (`claude auth login` for Claude Code, `codex login` for Codex, `copilot login` for Copilot). You sign in there with your own account; Orpheus never signs in for you and never reads the CLI's sign-in. Orpheus notices when you're done and loads your models. You can also run the command yourself and select **Check again**.
 
-Orpheus runs the CLI with all of the CLI's own tools switched off (no shell, no files, no web), so the model can only use Orpheus's tools, under the same rules as the other providers. Your conversations go to the CLI's vendor. Claude Code and Copilot keep them in their own history on your computer, and Orpheus turns off Copilot's sync to your GitHub account for them; Codex conversations from Orpheus are not saved to your Codex history.
+Orpheus runs the CLI with all of the CLI's own tools switched off (no shell, no files, no web), so the model can only use Orpheus's tools, under the same rules as the other providers. Your conversations go to the CLI's vendor. Orpheus asks the CLI not to save them on your computer. Copilot has no setting for that and keeps them in its own history; Orpheus turns off its sync to your GitHub account for them.
+
+The CLI stays open for as long as the conversation does. If it stops unexpectedly, send your next message: Orpheus starts it again and tells it what was said so far. A conversation ends when you start a new chat or close Orpheus.
 
 Orpheus finds the CLI on your `PATH` and in the folder its installer uses. To use another copy, set its path in **Assistant settings**. On Windows, use the CLI's native build: a copy installed with npm can only run through a command shell, which Orpheus does not use.
 
@@ -55,7 +57,7 @@ When you have a WSL distribution, the chat header shows where the CLI runs, such
 
 Checking a CLI starts its distribution if it isn't running, so the first check can take a little longer.
 
-Switching the chat to or from a CLI, or moving the CLI between Windows and WSL, starts a new conversation, because the CLI keeps its own history.
+Switching the chat to or from a CLI, or moving the CLI between Windows and WSL, starts a new conversation, because the CLI holds the conversation itself.
 
 ### Ollama settings
 

@@ -15,16 +15,15 @@
  * refused. The tool rules (sanitizing, run approvals, change proposals)
  * therefore hold exactly as in the in-app loop.
  */
-import type { AgentMcpAccess, AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
+import type { AgentMcpAccess, AgentTurnRequest } from '../../../shared/assistant/llm/agentBackend';
 import { ProviderError, type ModelInfo } from '../../../shared/assistant/llm/chatProvider';
-import { ErrorCommon } from '../../../shared/common/errorCommon';
 import { CliAgent, type CliSignIn } from './cliAgent';
 import { CliCommon } from './cliCommon';
-import { MCP_TOKEN_VARIABLE, type CliHost, type McpConnection } from './cliHost';
-import { JsonRpcError, JsonRpcProcess, type Json } from './jsonRpcProcess';
+import { MCP_TOKEN_VARIABLE, type McpConnection } from './cliHost';
+import type { Json } from './cliProcess';
+import { JsonRpcError, JsonRpcProcess } from './jsonRpcProcess';
 import { CopilotConversation } from './copilotConversation';
-import { COPILOT_ORPHEUS_SERVER, CopilotTurnReader } from './copilotTurnReader';
-import type { RunningConversations } from './runningConversations';
+import { COPILOT_ORPHEUS_SERVER } from './copilotTurnReader';
 
 const DISPLAY_NAME = 'Copilot';
 
@@ -68,8 +67,6 @@ const NO_SESSION = '00000000-0000-0000-0000-000000000000';
 
 export class CopilotAgent extends CliAgent {
     //#region private
-    private readonly conversations: RunningConversations<CopilotConversation>;
-
     /** Refuses whatever Copilot asks permission for: Orpheus's own tools are allowed already. */
     private static refuse(method: string, params: Json): Json | undefined {
         if (method !== 'session/request_permission') return undefined;
@@ -151,46 +148,12 @@ export class CopilotAgent extends CliAgent {
         };
     }
 
-    /** The conversation to continue, or a new one when there is none or it can't go on. */
-    private async conversationFor(request: AgentTurnRequest): Promise<CopilotConversation> {
-        const existing = request.resumeId ? await this.conversations.resume(request.resumeId, request.mcp.url) : undefined;
-        if (existing) return existing;
-
-        const process = await this.open();
-        try {
-            const session = await this.startSession(process, request.mcp);
-            if (typeof session.sessionId !== 'string') throw new ProviderError(`${DISPLAY_NAME} didn't start a conversation.`);
-            const model = (session.models as Json | undefined)?.currentModelId;
-            const conversation = new CopilotConversation({
-                process, sessionId: session.sessionId, mcpUrl: request.mcp.url, model: typeof model === 'string' ? model : '',
-            });
-            this.conversations.add(conversation.sessionId, conversation);
-            return conversation;
-        } catch (error) {
-            await process.close();
-            throw error;
-        }
-    }
-
-    private static result(stopReason: unknown, resumeId: string): AgentTurnResult {
-        switch (stopReason) {
-            case 'end_turn':
-                return { stopReason: 'end', resumeId };
-            case 'cancelled':
-                return { stopReason: 'aborted', resumeId };
-            case 'max_turn_requests':
-                return { stopReason: 'max-rounds', resumeId, error: `${DISPLAY_NAME} stopped after its maximum number of steps. Ask it to continue if needed.` };
-            case 'refusal':
-                return { stopReason: 'error', resumeId, error: `${DISPLAY_NAME} declined to answer.` };
-            default:
-                return { stopReason: 'error', resumeId, error: `${DISPLAY_NAME} stopped before finishing its reply.` };
-        }
-    }
     //#endregion
 
     //#region protected
     protected readonly displayName = DISPLAY_NAME;
     protected readonly minimumVersion = COPILOT_MINIMUM_VERSION;
+    protected readonly signedOutPattern = /authentication required/i;
     protected readonly installFolders: string[] = [];
 
     /** `copilot --version` prints "GitHub Copilot CLI 1.0.128." and a hint to update. */
@@ -235,35 +198,22 @@ export class CopilotAgent extends CliAgent {
             await process.close();
         }
     }
-    //#endregion
 
-    //#region constructor
-    constructor(host: CliHost, conversations: RunningConversations<CopilotConversation>) {
-        super(host);
-        this.conversations = conversations;
+    protected async openConversation(request: AgentTurnRequest): Promise<CopilotConversation> {
+        const process = await this.open();
+        try {
+            const session = await this.startSession(process, request.mcp);
+            if (typeof session.sessionId !== 'string') throw new ProviderError(`${DISPLAY_NAME} didn't start a conversation.`);
+            const model = (session.models as Json | undefined)?.currentModelId;
+            return new CopilotConversation(process, request.mcp.url, { id: session.sessionId, model: typeof model === 'string' ? model : '' });
+        } catch (error) {
+            await process.close();
+            throw error;
+        }
     }
     //#endregion
 
     //#region public
     public readonly id = 'copilot';
-
-    public async runTurn(request: AgentTurnRequest): Promise<AgentTurnResult> {
-        if (request.signal?.aborted) return { stopReason: 'aborted', resumeId: request.resumeId };
-        let conversation: CopilotConversation | undefined;
-        try {
-            conversation = await this.conversationFor(request);
-            const stopReason = await conversation.turn(request, new CopilotTurnReader(request.onEvent));
-            return CopilotAgent.result(stopReason, conversation.sessionId);
-        } catch (error) {
-            const resumeId = conversation?.sessionId ?? request.resumeId;
-            if (request.signal?.aborted) return { stopReason: 'aborted', resumeId };
-            const message = ErrorCommon.messageOf(error);
-            return { stopReason: 'error', resumeId, error: message.startsWith(DISPLAY_NAME) ? message : `${DISPLAY_NAME}: ${message}` };
-        }
-    }
-
-    public async endConversation(resumeId: string): Promise<void> {
-        await this.conversations.end(resumeId);
-    }
     //#endregion
 }

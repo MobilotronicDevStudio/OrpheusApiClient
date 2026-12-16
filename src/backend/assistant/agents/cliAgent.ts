@@ -1,15 +1,18 @@
 /**
  * What the CLI backends share: finding the user's installed CLI, building its
- * commands, and checking that it is installed, recent enough and signed in.
+ * commands, checking that it is installed, recent enough and signed in, and
+ * running turns in a conversation that keeps one process.
  * Each backend supplies the steps that differ: reading its version, asking
- * whether it is signed in, listing its models and running a turn.
+ * whether it is signed in, listing its models and opening a conversation.
  */
 import { CLI_PROGRAMS, cliCommandLine, type CliProviderId, type CliStatus, type CliTerminalAction } from '../../../shared/assistant/assistantSettings';
 import { ProviderError, type ModelInfo } from '../../../shared/assistant/llm/chatProvider';
 import { ErrorCommon } from '../../../shared/common/errorCommon';
 import type { AgentBackend, AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
 import { CliCommon } from './cliCommon';
+import type { CliConversation } from './cliConversation';
 import type { CliHost, CliLaunch, CliLaunchOptions, CliProgram } from './cliHost';
+import type { RunningConversations } from './runningConversations';
 import type { TerminalCommand } from './terminalLauncher';
 
 /** Whether the CLI is signed in, and on which plan; never the account itself. */
@@ -20,12 +23,29 @@ export interface CliSignIn {
 
 export abstract class CliAgent implements AgentBackend {
     //#region private
+    private readonly conversations: RunningConversations;
     private models: Promise<ModelInfo[]> | null = null;
 
     /** The installed version. Throws when the CLI doesn't start. */
     private async version(): Promise<string> {
         const { executable, args, env } = await this.launch(['--version']);
         return this.versionOf(await CliCommon.capture(executable, args, env));
+    }
+
+    /** The conversation to continue, or a new one when there is none or its process is gone. */
+    private async conversationFor(request: AgentTurnRequest): Promise<CliConversation> {
+        const running = request.resumeId ? await this.conversations.resume(request.resumeId, request.mcp.url) : undefined;
+        if (running) return running;
+        const conversation = await this.openConversation(request);
+        this.conversations.add(conversation);
+        return conversation;
+    }
+
+    /** Words fit for the user, for a turn that failed. */
+    private describeFailure(error: unknown): string {
+        const message = ErrorCommon.messageOf(error);
+        if (this.signedOutPattern.test(message)) return this.notSignedIn().message;
+        return message.startsWith(this.displayName) ? message : `${this.displayName}: ${message}`;
     }
     //#endregion
 
@@ -41,6 +61,9 @@ export abstract class CliAgent implements AgentBackend {
     protected abstract readonly minimumVersion: string;
     /** Folders the CLI's own installer uses, searched even when they aren't on the PATH. */
     protected abstract readonly installFolders: string[];
+
+    /** Matches what the CLI says when a turn fails because it isn't signed in. */
+    protected abstract readonly signedOutPattern: RegExp;
 
     /** The version number in what `--version` printed. */
     protected abstract versionOf(output: string): string;
@@ -59,6 +82,13 @@ export abstract class CliAgent implements AgentBackend {
      */
     protected abstract fetchModels(): Promise<ModelInfo[]>;
 
+    /**
+     * Starts a process for a new conversation, connected to Orpheus's tools and no others.
+     *
+     * @throws ProviderError when the CLI can't start one.
+     */
+    protected abstract openConversation(request: AgentTurnRequest): Promise<CliConversation>;
+
     protected get program(): CliProgram {
         return { name: CLI_PROGRAMS[this.id].program, displayName: this.displayName, installFolders: this.installFolders };
     }
@@ -75,8 +105,9 @@ export abstract class CliAgent implements AgentBackend {
     //#endregion
 
     //#region constructor
-    constructor(host: CliHost) {
+    constructor(host: CliHost, conversations: RunningConversations) {
         this.host = host;
+        this.conversations = conversations;
     }
     //#endregion
 
@@ -136,6 +167,20 @@ export abstract class CliAgent implements AgentBackend {
         return { executable, args };
     }
 
-    public abstract runTurn(request: AgentTurnRequest): Promise<AgentTurnResult>;
+    public async runTurn(request: AgentTurnRequest): Promise<AgentTurnResult> {
+        if (request.signal?.aborted) return { stopReason: 'aborted', resumeId: request.resumeId };
+        let { resumeId } = request;
+        try {
+            const conversation = await this.conversationFor(request);
+            resumeId = conversation.id;
+            return { ...await conversation.turn(request), resumeId };
+        } catch (error) {
+            return { stopReason: 'error', resumeId, error: this.describeFailure(error) };
+        }
+    }
+
+    public async endConversation(resumeId: string): Promise<void> {
+        await this.conversations.end(resumeId);
+    }
     //#endregion
 }

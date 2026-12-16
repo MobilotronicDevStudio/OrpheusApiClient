@@ -11,8 +11,8 @@
  * Only notifications for this reader's turn count; anything unknown is
  * ignored, so a newer Codex adding items or fields changes nothing.
  */
-import type { AgentEvent, AgentStopReason, ChatToolCall } from '../../../shared/assistant/llm/chatProvider';
-import type { Json } from './jsonRpcProcess';
+import type { AgentEvent, ChatToolCall } from '../../../shared/assistant/llm/chatProvider';
+import type { Json } from './cliProcess';
 import { ReplyBuffer } from './replyBuffer';
 
 /** The name Orpheus's MCP server goes by in Codex's configuration. */
@@ -189,11 +189,6 @@ export class CodexTurnReader {
                 this.finished = { kind: 'error', message: this.lastError ?? 'Codex stopped before finishing its reply.' };
                 break;
         }
-    }
-
-    /** The stop reason for the outcome. */
-    public static stopReason(outcome: CodexTurnOutcome): AgentStopReason {
-        return outcome.kind === 'end' ? 'end' : outcome.kind === 'aborted' ? 'aborted' : 'error';
     }
     //#endregion
 }

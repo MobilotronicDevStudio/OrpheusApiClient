@@ -19,15 +19,15 @@
  */
 import { homedir } from 'node:os';
 import path from 'node:path';
-import type { AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
+import type { AgentTurnRequest } from '../../../shared/assistant/llm/agentBackend';
 import { ProviderError, type ModelInfo } from '../../../shared/assistant/llm/chatProvider';
-import { ErrorCommon } from '../../../shared/common/errorCommon';
 import { CliAgent, type CliSignIn } from './cliAgent';
 import { CliCommon } from './cliCommon';
-import { MCP_TOKEN_VARIABLE, type CliHost, type McpConnection } from './cliHost';
-import { JsonRpcProcess, type Json } from './jsonRpcProcess';
-import type { RunningConversation, RunningConversations } from './runningConversations';
-import { CodexTurnReader, ORPHEUS_SERVER } from './codexTurnReader';
+import type { Json } from './cliProcess';
+import { MCP_TOKEN_VARIABLE, type McpConnection } from './cliHost';
+import { CodexConversation } from './codexConversation';
+import { JsonRpcProcess } from './jsonRpcProcess';
+import { ORPHEUS_SERVER } from './codexTurnReader';
 
 const DISPLAY_NAME = 'Codex';
 
@@ -75,18 +75,8 @@ const CLIENT_INFO = { name: 'orpheus_api', title: 'Orpheus API', version: '1' };
 /** How long Codex waits for the bridge to Orpheus's tools: the first Windows program started from WSL can be slow. */
 const BRIDGE_START_SECONDS = 30;
 
-/** How long Stop waits for Codex to end the turn before stopping the process. */
-const INTERRUPT_GRACE_MS = 10_000;
-
-/** A conversation's running app-server and its thread. */
-export interface CodexConversation extends RunningConversation {
-    threadId: string;
-}
-
 export class CodexAgent extends CliAgent {
     //#region private
-    private readonly conversations: RunningConversations<CodexConversation>;
-
     private static featureArgs(): string[] {
         return DISABLED_FEATURES.flatMap(feature => ['-c', `features.${feature}=false`]);
     }
@@ -175,91 +165,12 @@ export class CodexAgent extends CliAgent {
         };
     }
 
-    /** The conversation to continue, or a new one when there is none or it can't go on. */
-    private async conversationFor(request: AgentTurnRequest): Promise<CodexConversation> {
-        const existing = request.resumeId ? await this.conversations.resume(request.resumeId, request.mcp.url) : undefined;
-        if (existing) return existing;
-
-        const server = await this.openServer(request.mcp);
-        try {
-            if (!(await CodexAgent.account(server)).signedIn) throw this.notSignedIn();
-            const reply = await server.request('thread/start', {
-                cwd: await this.host.workDir(),
-                model: request.model,
-                baseInstructions: request.system,
-                // Nothing to write and nothing to ask: Orpheus's tools are the only way to act.
-                sandbox: 'read-only',
-                approvalPolicy: 'never',
-                // Kept in the process only: the user's Codex history stays theirs.
-                ephemeral: true,
-            });
-            const threadId = (reply.thread as Json | undefined)?.id;
-            if (typeof threadId !== 'string') throw new ProviderError(`${DISPLAY_NAME} didn't start a conversation.`);
-            const conversation = { process: server, threadId, mcpUrl: request.mcp.url };
-            this.conversations.add(threadId, conversation);
-            return conversation;
-        } catch (error) {
-            await server.close();
-            throw error;
-        }
-    }
-
-    /** Runs one turn on the conversation's thread, until Codex says it ended. */
-    private async turn(conversation: CodexConversation, request: AgentTurnRequest, reader: CodexTurnReader): Promise<void> {
-        const { process: server, threadId } = conversation;
-        let turnId: string | undefined;
-        let killTimer: NodeJS.Timeout | undefined;
-        let stopListening = () => {};
-        let resolveEnded = () => {};
-        const ended = new Promise<void>(resolve => { resolveEnded = resolve; });
-        // Checked after every notification, and after setTurn: notifications held
-        // back until the turn id was known may already hold the turn's end.
-        const checkEnded = () => {
-            if (!reader.outcome) return;
-            stopListening();
-            resolveEnded();
-        };
-        stopListening = server.listen((method, params) => {
-            reader.read(method, params);
-            checkEnded();
-        });
-        const interrupt = () => {
-            // Without a turn id there is nothing to interrupt yet; called again once there is.
-            if (!turnId) return;
-            void server.request('turn/interrupt', { threadId, turnId }).catch(() => {});
-            // A Codex that doesn't stop is stopped, and its conversation with it.
-            killTimer ??= setTimeout(() => void this.endConversation(threadId), INTERRUPT_GRACE_MS);
-        };
-        request.signal?.addEventListener('abort', interrupt, { once: true });
-        try {
-            const reply = await server.request('turn/start', {
-                threadId,
-                model: request.model,
-                input: [{ type: 'text', text: request.userText }],
-            });
-            turnId = (reply.turn as Json | undefined)?.id as string | undefined;
-            if (!turnId) throw new ProviderError(`${DISPLAY_NAME} didn't start the turn.`);
-            reader.setTurn(turnId);
-            checkEnded();
-            if (request.signal?.aborted && !reader.outcome) interrupt();
-            await ended;
-        } finally {
-            stopListening();
-            request.signal?.removeEventListener('abort', interrupt);
-            clearTimeout(killTimer);
-        }
-    }
-
-    /** Words fit for the user, for a turn that failed. */
-    private describeFailure(message: string): string {
-        if (/not (logged|signed) in|unauthori[sz]ed|\b401\b|login required/i.test(message)) return this.notSignedIn().message;
-        return message.startsWith(DISPLAY_NAME) ? message : `${DISPLAY_NAME}: ${message}`;
-    }
     //#endregion
 
     //#region protected
     protected readonly displayName = DISPLAY_NAME;
     protected readonly minimumVersion = CODEX_MINIMUM_VERSION;
+    protected readonly signedOutPattern = /not (logged|signed) in|unauthori[sz]ed|\b401\b|login required/i;
     /** Where Codex's own installer puts it. */
     protected readonly installFolders = process.platform === 'win32'
         ? [path.join(process.env.LOCALAPPDATA ?? path.join(homedir(), 'AppData', 'Local'), 'Programs', 'OpenAI', 'Codex', 'bin')]
@@ -301,38 +212,32 @@ export class CodexAgent extends CliAgent {
             await server.close();
         }
     }
-    //#endregion
 
-    //#region constructor
-    constructor(host: CliHost, conversations: RunningConversations<CodexConversation>) {
-        super(host);
-        this.conversations = conversations;
+    protected async openConversation(request: AgentTurnRequest): Promise<CodexConversation> {
+        const server = await this.openServer(request.mcp);
+        try {
+            if (!(await CodexAgent.account(server)).signedIn) throw this.notSignedIn();
+            const reply = await server.request('thread/start', {
+                cwd: await this.host.workDir(),
+                model: request.model,
+                baseInstructions: request.system,
+                // Nothing to write and nothing to ask: Orpheus's tools are the only way to act.
+                sandbox: 'read-only',
+                approvalPolicy: 'never',
+                // Kept in the process only: the user's Codex history stays theirs.
+                ephemeral: true,
+            });
+            const threadId = (reply.thread as Json | undefined)?.id;
+            if (typeof threadId !== 'string') throw new ProviderError(`${DISPLAY_NAME} didn't start a conversation.`);
+            return new CodexConversation(server, request.mcp.url, threadId);
+        } catch (error) {
+            await server.close();
+            throw error;
+        }
     }
     //#endregion
 
     //#region public
     public readonly id = 'codex';
-
-    public async runTurn(request: AgentTurnRequest): Promise<AgentTurnResult> {
-        if (request.signal?.aborted) return { stopReason: 'aborted', resumeId: request.resumeId };
-        const reader = new CodexTurnReader(request.onEvent);
-        let conversation: CodexConversation | undefined;
-        try {
-            conversation = await this.conversationFor(request);
-            await this.turn(conversation, request, reader);
-            const outcome = reader.outcome!;
-            const stopReason = CodexTurnReader.stopReason(outcome);
-            return outcome.kind === 'error'
-                ? { stopReason, resumeId: conversation.threadId, error: this.describeFailure(outcome.message) }
-                : { stopReason, resumeId: conversation.threadId };
-        } catch (error) {
-            const message = error instanceof ProviderError ? error.message : ErrorCommon.messageOf(error);
-            return { stopReason: 'error', resumeId: conversation?.threadId ?? request.resumeId, error: this.describeFailure(message) };
-        }
-    }
-
-    public async endConversation(resumeId: string): Promise<void> {
-        await this.conversations.end(resumeId);
-    }
     //#endregion
 }

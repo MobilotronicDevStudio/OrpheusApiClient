@@ -14,9 +14,8 @@ import { AnthropicProvider } from './anthropicProvider';
 import { OpenAIProvider } from './openAIProvider';
 import { GeminiProvider } from './geminiProvider';
 import { ClaudeCodeAgent } from '../agents/claudeCodeAgent';
-import { CodexAgent, type CodexConversation } from '../agents/codexAgent';
+import { CodexAgent } from '../agents/codexAgent';
 import { CopilotAgent } from '../agents/copilotAgent';
-import type { CopilotConversation } from '../agents/copilotConversation';
 import { RunningConversations } from '../agents/runningConversations';
 import type { CliAgent } from '../agents/cliAgent';
 import type { CliHost } from '../agents/cliHost';
@@ -40,8 +39,7 @@ export class AssistantProviders {
     //#region private
     private readonly keys: KeyStore;
     private readonly environment: ProviderEnvironment;
-    private readonly codexConversations = new RunningConversations<CodexConversation>();
-    private readonly copilotConversations = new RunningConversations<CopilotConversation>();
+    private readonly conversations = new RunningConversations();
 
     private static ollama(settings: AssistantSettings): OllamaProvider {
         return new OllamaProvider({ host: settings.ollama.host, contextSize: settings.ollama.contextSize });
@@ -62,11 +60,11 @@ export class AssistantProviders {
     private cliAgent(provider: CliProviderId, settings: AssistantSettings): CliAgent {
         switch (provider) {
             case 'claude-code':
-                return new ClaudeCodeAgent(this.cliHost(provider, settings));
+                return new ClaudeCodeAgent(this.cliHost(provider, settings), this.conversations);
             case 'codex':
-                return new CodexAgent(this.cliHost(provider, settings), this.codexConversations);
+                return new CodexAgent(this.cliHost(provider, settings), this.conversations);
             case 'copilot':
-                return new CopilotAgent(this.cliHost(provider, settings), this.copilotConversations);
+                return new CopilotAgent(this.cliHost(provider, settings), this.conversations);
         }
     }
     //#endregion

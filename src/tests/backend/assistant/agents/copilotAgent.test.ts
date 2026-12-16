@@ -5,7 +5,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RunningConversations } from '@/backend/assistant/agents/runningConversations'
 import { CopilotAgent } from '@/backend/assistant/agents/copilotAgent'
-import type { CopilotConversation } from '@/backend/assistant/agents/copilotConversation'
 import { LocalCliHost } from '@/backend/assistant/agents/localCliHost'
 import { ChatSession } from '@/backend/assistant/chatSession'
 import { fixtureServer } from '../__fixtures__/fixtureServer'
@@ -16,7 +15,7 @@ const fakeCopilot = fileURLToPath(new URL('../__fixtures__/fakeCopilot.mjs', imp
 let root: string
 let log: string
 const open: ChatSession[] = []
-const conversations = new RunningConversations<CopilotConversation>()
+const conversations = new RunningConversations()
 
 beforeEach(() => {
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'orpheus-copilot-')))
@@ -115,11 +114,12 @@ describe('CopilotAgent', { timeout: 30_000 }, () => {
   })
 
   it('stops a turn by cancelling it, keeping the conversation', async () => {
-    const { chat } = session()
+    const { chat, events } = session()
     const turn = chat.send('slow')
     await expect.poll(() => entries('session/prompt').length, { timeout: 10_000 }).toBe(1)
     chat.stop()
     expect(await turn).toMatchObject({ stopReason: 'aborted' })
+    expect(events.filter(e => e.type === 'text')).toEqual([])
     expect(await chat.send('one')).toMatchObject({ stopReason: 'end' })
     expect(servers()).toHaveLength(1)
   })

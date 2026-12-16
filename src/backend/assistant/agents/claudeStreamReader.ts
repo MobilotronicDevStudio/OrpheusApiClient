@@ -11,6 +11,7 @@
  * starts, its tool results arrive, or the turn ends.
  */
 import type { AgentEvent, AssistantMessage, ChatToolCall } from '../../../shared/assistant/llm/chatProvider';
+import type { Json } from './cliProcess';
 
 /** The prefix Claude Code gives the tools of the MCP server we register as `orpheus`. */
 export const ORPHEUS_TOOL_PREFIX = 'mcp__orpheus__';
@@ -26,8 +27,6 @@ interface PendingReply {
     thinking: string;
     toolCalls: ChatToolCall[];
 }
-
-type Json = Record<string, unknown>;
 
 function isObject(value: unknown): value is Json {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -48,7 +47,6 @@ export class ClaudeStreamReader {
     //#region private
     private reply: PendingReply | null = null;
     private readonly toolNames = new Map<string, string>();
-    private sessionIdValue: string | undefined;
     private outcomeValue: ClaudeOutcome | undefined;
 
     private readonly emit: (event: AgentEvent) => void;
@@ -160,11 +158,6 @@ export class ClaudeStreamReader {
     //#endregion
 
     //#region public
-    /** Claude Code's id for the conversation, once it has said. */
-    public get sessionId(): string | undefined {
-        return this.sessionIdValue;
-    }
-
     /** How the turn ended; undefined when the stream stopped before its result. */
     public get outcome(): ClaudeOutcome | undefined {
         return this.outcomeValue;
@@ -175,16 +168,8 @@ export class ClaudeStreamReader {
         return name.startsWith(ORPHEUS_TOOL_PREFIX) ? name.slice(ORPHEUS_TOOL_PREFIX.length) : name;
     }
 
-    /** Reads one line of output. A line that isn't JSON is ignored. */
-    public readLine(line: string): void {
-        let event: unknown;
-        try {
-            event = JSON.parse(line);
-        } catch {
-            return;
-        }
-        if (!isObject(event)) return;
-        if (typeof event.session_id === 'string' && event.session_id) this.sessionIdValue = event.session_id;
+    /** Reads one event. */
+    public read(event: Json): void {
         // Messages from inside a subagent belong to its own tool call, not to the conversation.
         if (typeof event.parent_tool_use_id === 'string' && event.parent_tool_use_id) return;
 

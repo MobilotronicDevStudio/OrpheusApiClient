@@ -1,22 +1,20 @@
-/** One conversation with Copilot: its running process, its session, and the turns sent to it. */
+/** One conversation with Copilot: a session in its ACP server. */
+import { ProviderError } from '../../../shared/assistant/llm/chatProvider';
 import type { AgentTurnRequest } from '../../../shared/assistant/llm/agentBackend';
-import type { CopilotTurnReader } from './copilotTurnReader';
-import type { Json, JsonRpcProcess } from './jsonRpcProcess';
-import type { RunningConversation } from './runningConversations';
+import { CliConversation, type CliTurnOutcome } from './cliConversation';
+import type { Json } from './cliProcess';
+import { CopilotTurnReader } from './copilotTurnReader';
+import type { JsonRpcProcess } from './jsonRpcProcess';
 
-/** How long Stop waits for Copilot to end the turn before stopping the process. */
-const CANCEL_GRACE_MS = 10_000;
-
-export interface CopilotConversationOptions {
-    process: JsonRpcProcess;
-    sessionId: string;
-    mcpUrl: string;
+export interface CopilotSession {
+    id: string;
     /** The model the session started on. */
     model: string;
 }
 
-export class CopilotConversation implements RunningConversation {
+export class CopilotConversation extends CliConversation<JsonRpcProcess> {
     //#region private
+    private readonly sessionId: string;
     private model: string;
     /** Whether Orpheus's instructions were sent, which go with the first message. */
     private instructed = false;
@@ -27,67 +25,64 @@ export class CopilotConversation implements RunningConversation {
         this.model = model;
     }
 
-    /** The message to send. The protocol has no system prompt, so the first one starts with Orpheus's. */
-    private prompt(request: AgentTurnRequest): Json[] {
-        const parts = this.instructed ? [request.userText] : [request.system, request.userText];
+    /** The message as the protocol takes it. It has no system prompt, so the first one starts with Orpheus's. */
+    private prompt(message: string, system: string): Json[] {
+        const parts = this.instructed ? [message] : [system, message];
         this.instructed = true;
         return parts.map(text => ({ type: 'text', text }));
     }
 
-    /** Sends the message and waits for the turn's end, cancelling it when the user stops it. */
-    private async send(request: AgentTurnRequest): Promise<Json> {
-        const { sessionId } = this;
-        let killTimer: NodeJS.Timeout | undefined;
-        const cancel = () => {
-            this.process.notify('session/cancel', { sessionId });
-            // A Copilot that doesn't stop is stopped, and its conversation with it.
-            killTimer ??= setTimeout(() => void this.process.close(), CANCEL_GRACE_MS);
-        };
-        const ended = this.process.request('session/prompt', { sessionId, prompt: this.prompt(request) }, { untimed: true });
-        request.signal?.addEventListener('abort', cancel, { once: true });
-        if (request.signal?.aborted) cancel();
-        try {
-            return await ended;
-        } finally {
-            request.signal?.removeEventListener('abort', cancel);
-            clearTimeout(killTimer);
+    private static outcome(stopReason: unknown): CliTurnOutcome {
+        switch (stopReason) {
+            case 'end_turn':
+                return { stopReason: 'end' };
+            case 'cancelled':
+                return { stopReason: 'aborted' };
+            case 'max_turn_requests':
+                return { stopReason: 'max-rounds', error: 'Copilot stopped after its maximum number of steps. Ask it to continue if needed.' };
+            case 'refusal':
+                throw new ProviderError('Copilot declined to answer.');
+            default:
+                throw new ProviderError('Copilot stopped before finishing its reply.');
         }
     }
     //#endregion
 
-    //#region constructor
-    constructor(options: CopilotConversationOptions) {
-        this.process = options.process;
-        this.sessionId = options.sessionId;
-        this.mcpUrl = options.mcpUrl;
-        this.model = options.model;
-    }
-    //#endregion
-
-    //#region public
-    public readonly process: JsonRpcProcess;
-    public readonly sessionId: string;
-    public readonly mcpUrl: string;
-
-    /**
-     * Runs one turn, and returns the protocol's reason for its end.
-     *
-     * @throws ProviderError when Copilot refuses the turn or stops.
-     */
-    public async turn(request: AgentTurnRequest, reader: CopilotTurnReader): Promise<unknown> {
+    //#region protected
+    protected async run(message: string, request: AgentTurnRequest): Promise<CliTurnOutcome> {
         await this.useModel(request.model);
+        const { sessionId } = this;
+        const reader = new CopilotTurnReader(request.onEvent);
         const stopListening = this.process.listen((method, params) => {
-            if (method === 'session/update' && params.sessionId === this.sessionId) reader.read((params.update ?? {}) as Json);
+            if (method !== 'session/update' || params.sessionId !== sessionId) return;
+            const update = (params.update ?? {}) as Json;
+            // Stopped, Copilot adds a notice of its own to the reply.
+            if (request.signal?.aborted && update.sessionUpdate === 'agent_message_chunk') return;
+            reader.read(update);
         });
         let usage: Json | undefined;
         try {
-            const reply = await this.send(request);
+            const ended = this.process.request('session/prompt', { sessionId, prompt: this.prompt(message, request.system) }, { untimed: true });
+            if (request.signal?.aborted) this.interrupt();
+            const reply = await ended;
             usage = reply.usage as Json | undefined;
-            return reply.stopReason;
+            return CopilotConversation.outcome(reply.stopReason);
         } finally {
             stopListening();
             reader.end(usage);
         }
+    }
+
+    protected interrupt(): void {
+        this.process.notify('session/cancel', { sessionId: this.sessionId });
+    }
+    //#endregion
+
+    //#region constructor
+    constructor(process: JsonRpcProcess, mcpUrl: string, session: CopilotSession) {
+        super(process, mcpUrl);
+        this.sessionId = session.id;
+        this.model = session.model;
     }
     //#endregion
 }

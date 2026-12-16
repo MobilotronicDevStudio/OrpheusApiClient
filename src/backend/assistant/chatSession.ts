@@ -78,12 +78,14 @@ export class ChatSession {
             createServer: () => this.deps.createServer({ bodies: this.bodies, clientName: IN_APP_CLIENT_NAME }),
         });
         const mcp = await this.endpoint.start();
+        const history = [...this.messages];
         this.messages.push({ role: 'user', content: text });
 
         const result = await backend.runTurn({
             model,
             system: ASSISTANT_SYSTEM_PROMPT,
             userText: text,
+            history,
             resumeId: this.resumeId,
             mcp,
             signal,
@@ -104,8 +106,7 @@ export class ChatSession {
 
     /**
      * Starts over when the conversation moves to or from an agent backend.
-     * A CLI keeps its own history, which no other provider can continue, and
-     * a CLI can't take up a history it didn't write.
+     * A CLI holds the conversation itself, where no other provider can continue it.
      */
     private async startOverIfMoved(provider: ChatProvider | AgentBackend): Promise<void> {
         const agent = isAgentBackend(provider);

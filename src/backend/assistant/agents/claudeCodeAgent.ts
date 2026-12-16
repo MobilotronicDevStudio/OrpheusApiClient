@@ -6,18 +6,19 @@
  * Code's credentials, never signs in for the user, and never calls Anthropic
  * with anything Claude Code holds.
  *
- * Each turn runs `claude -p` with every built-in tool removed, so the model
- * can do nothing but call Orpheus's MCP server. The tool rules (sanitizing,
- * run approvals, change proposals) therefore hold exactly as in the in-app
- * loop.
+ * Each conversation gets its own `claude -p`, which takes one message after
+ * another and saves none of them. Every built-in tool is removed, so the
+ * model can do nothing but call Orpheus's MCP server. The tool rules
+ * (sanitizing, run approvals, change proposals) therefore hold exactly as in
+ * the in-app loop.
  */
-import type { AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
+import type { AgentTurnRequest } from '../../../shared/assistant/llm/agentBackend';
 import { ProviderError, type ModelInfo } from '../../../shared/assistant/llm/chatProvider';
 import { CliAgent, type CliSignIn } from './cliAgent';
-import { ErrorCommon } from '../../../shared/common/errorCommon';
 import { CliCommon } from './cliCommon';
 import { MCP_TOKEN_VARIABLE, type McpConnection } from './cliHost';
-import { ClaudeStreamReader } from './claudeStreamReader';
+import { ClaudeConversation } from './claudeConversation';
+import { ClaudeProcess } from './claudeProcess';
 import { ClaudeModels } from './claudeModels';
 
 const DISPLAY_NAME = 'Claude Code';
@@ -26,7 +27,7 @@ const DISPLAY_NAME = 'Claude Code';
  * The oldest version checked to support every flag used here. Older releases
  * may work, but untested ones are refused rather than half-working.
  */
-export const CLAUDE_CODE_MINIMUM_VERSION = '2.1.337';
+export const CLAUDE_CODE_MINIMUM_VERSION = '2.1.348';
 
 /**
  * Removed from the CLI's environment. Orpheus itself reads ANTHROPIC_API_KEY
@@ -41,10 +42,9 @@ const REMOVED_VARIABLES = ['ANTHROPIC_API_KEY'];
  */
 const ISOLATION_ARGS = ['--tools=', '--strict-mcp-config', '--setting-sources=', '--disable-slash-commands'];
 
-/**
- * The working folder must stay the same between turns: Claude Code files a
- * conversation under the folder it ran in, and only resumes it from there.
- */
+/** Takes messages and control requests on stdin for as long as it is open, and keeps the conversation to the process. */
+const STREAM_ARGS = ['--print', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence'];
+
 export class ClaudeCodeAgent extends CliAgent {
     //#region private
     /** Orpheus's server as Claude Code configures it, which fills in the token from the environment. */
@@ -58,47 +58,28 @@ export class ClaudeCodeAgent extends CliAgent {
     private arguments(request: AgentTurnRequest, connection: McpConnection): string[] {
         const mcpConfig = JSON.stringify({ mcpServers: { orpheus: ClaudeCodeAgent.orpheusServer(connection) } });
         return [
-            '--print',
-            '--output-format', 'stream-json',
-            '--verbose',
             '--include-partial-messages',
-            // No built-in tools (no shell, no files, no web) and none of the user's own settings,
-            // MCP servers or commands: Orpheus's tools are the only ones.
-            ...ISOLATION_ARGS,
             '--mcp-config', mcpConfig,
             // Orpheus asks the user itself, inside its tools; the CLI must never wait on a prompt nobody sees.
             '--allowedTools', 'mcp__orpheus',
             '--permission-prompts', 'none',
             '--system-prompt', request.system,
             '--model', request.model,
-            ...(request.resumeId ? ['--resume', request.resumeId] : []),
         ];
     }
 
-    /** Words fit for the user, for a turn that failed. */
-    private describeFailure(message: string): string {
-        if (/not logged in|please run \/login/i.test(message)) return this.notSignedIn().message;
-        return `${DISPLAY_NAME}: ${message}`;
-    }
-
-    private result(reader: ClaudeStreamReader, run: { exitCode: number | null; stderr: string; aborted: boolean }): AgentTurnResult {
-        const resumeId = reader.sessionId;
-        if (run.aborted) return { stopReason: 'aborted', resumeId };
-        const outcome = reader.outcome;
-        if (outcome?.kind === 'success') return { stopReason: 'end', resumeId };
-        if (outcome?.kind === 'max-turns') {
-            return { stopReason: 'max-rounds', resumeId, error: `${DISPLAY_NAME} stopped after its maximum number of steps. Ask it to continue if needed.` };
-        }
-        const message = outcome?.kind === 'error'
-            ? outcome.message
-            : run.stderr || `exited with code ${run.exitCode} before finishing its reply.`;
-        return { stopReason: 'error', resumeId, error: this.describeFailure(message) };
+    private async open(args: string[] = [], add: Record<string, string> = {}): Promise<ClaudeProcess> {
+        const launch = await this.launch([...STREAM_ARGS, ...ISOLATION_ARGS, ...args], { inWorkDir: true, remove: REMOVED_VARIABLES, add });
+        const process = new ClaudeProcess({ displayName: DISPLAY_NAME, ...launch });
+        process.start();
+        return process;
     }
     //#endregion
 
     //#region protected
     protected readonly displayName = DISPLAY_NAME;
     protected readonly minimumVersion = CLAUDE_CODE_MINIMUM_VERSION;
+    protected readonly signedOutPattern = /not logged in|please run \/login/i;
     protected readonly installFolders: string[] = [];
 
     /** `claude --version` prints the version first: "2.1.337 (Claude Code)". */
@@ -130,46 +111,24 @@ export class ClaudeCodeAgent extends CliAgent {
         if (!(await this.checkSignIn()).signedIn) {
             throw new ProviderError(`Sign in to ${DISPLAY_NAME} to see your models.`);
         }
-        const launch = await this.launch(
-            ['--print', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ISOLATION_ARGS],
-            { inWorkDir: true, remove: REMOVED_VARIABLES },
-        );
-        let reply: ReturnType<typeof ClaudeModels.readReply>;
-        const run = await CliCommon.run({
-            ...launch,
-            stdin: ClaudeModels.request(),
-            onLine: line => { reply ??= ClaudeModels.readReply(line); },
-        });
-        if (reply?.kind === 'models' && reply.models.length) return reply.models;
-        const message = reply?.kind === 'error' ? reply.message : run.stderr || 'it did not list its models.';
-        throw new ProviderError(this.describeFailure(message));
+        const process = await this.open();
+        try {
+            const models = ClaudeModels.read(await process.control({ subtype: 'initialize' }));
+            if (!models.length) throw new ProviderError(`${DISPLAY_NAME} did not list any models.`);
+            return models;
+        } finally {
+            await process.close();
+        }
+    }
+
+    protected async openConversation(request: AgentTurnRequest): Promise<ClaudeConversation> {
+        const args = this.arguments(request, await this.host.connect(request.mcp));
+        const process = await this.open(args, { [MCP_TOKEN_VARIABLE]: request.mcp.token });
+        return new ClaudeConversation(process, request.mcp.url, request.model);
     }
     //#endregion
 
     //#region public
     public readonly id = 'claude-code';
-
-    public async runTurn(request: AgentTurnRequest): Promise<AgentTurnResult> {
-        const reader = new ClaudeStreamReader(request.onEvent);
-        try {
-            const launch = await this.launch(this.arguments(request, await this.host.connect(request.mcp)), {
-                inWorkDir: true,
-                remove: REMOVED_VARIABLES,
-                add: { [MCP_TOKEN_VARIABLE]: request.mcp.token },
-            });
-            const run = await CliCommon.run({
-                ...launch,
-                stdin: request.userText,
-                signal: request.signal,
-                onLine: line => reader.readLine(line),
-            });
-            reader.end();
-            return this.result(reader, run);
-        } catch (error) {
-            reader.end();
-            const message = error instanceof ProviderError ? error.message : this.describeFailure(ErrorCommon.messageOf(error));
-            return { stopReason: 'error', resumeId: reader.sessionId, error: message };
-        }
-    }
     //#endregion
 }

@@ -34,7 +34,7 @@ const live = process.env.ORPHEUS_LIVE === '1'
 const env = process.env
 
 const clis: { name: CliProviderId; enabled: boolean; model: string; create: (host: CliHost) => AgentBackend }[] = [
-  { name: 'claude-code', enabled: env.ORPHEUS_LIVE_CLAUDE_CODE === '1', model: env.ORPHEUS_CLAUDE_CODE_MODEL ?? 'haiku', create: host => new ClaudeCodeAgent(host) },
+  { name: 'claude-code', enabled: env.ORPHEUS_LIVE_CLAUDE_CODE === '1', model: env.ORPHEUS_CLAUDE_CODE_MODEL ?? 'haiku', create: host => new ClaudeCodeAgent(host, new RunningConversations()) },
   { name: 'codex', enabled: env.ORPHEUS_LIVE_CODEX === '1', model: env.ORPHEUS_CODEX_MODEL ?? 'gpt-6-luna', create: host => new CodexAgent(host, new RunningConversations()) },
   { name: 'copilot', enabled: env.ORPHEUS_LIVE_COPILOT === '1', model: env.ORPHEUS_COPILOT_MODEL ?? 'auto', create: host => new CopilotAgent(host, new RunningConversations()) },
 ]

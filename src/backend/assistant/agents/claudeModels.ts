@@ -4,23 +4,16 @@
  *
  * A subscription has no API to list models, and which models a plan offers
  * changes, so the CLI is the only source that matches what the user sees in
- * Claude Code. It answers an `initialize` control request on its stream-json
- * input without calling a model. The reply also describes the account; only
+ * Claude Code. It answers an `initialize` control request without calling a
+ * model. The reply also describes the account; only
  * `models` is read.
  */
 import type { ModelInfo } from '../../../shared/assistant/llm/chatProvider';
-
-const REQUEST_ID = 'orpheus-models';
-
-type Json = Record<string, unknown>;
+import type { Json } from './cliProcess';
 
 function isObject(value: unknown): value is Json {
     return !!value && typeof value === 'object' && !Array.isArray(value);
 }
-
-export type ClaudeModelsReply =
-    | { kind: 'models'; models: ModelInfo[] }
-    | { kind: 'error'; message: string };
 
 export class ClaudeModels {
     //#region private
@@ -35,28 +28,10 @@ export class ClaudeModels {
     //#endregion
 
     //#region public
-    /** The stdin line that asks for the models. */
-    public static request(): string {
-        return JSON.stringify({ type: 'control_request', request_id: REQUEST_ID, request: { subtype: 'initialize' } }) + '\n';
-    }
-
-    /** Reads one output line; undefined unless it is the reply to our request. */
-    public static readReply(line: string): ClaudeModelsReply | undefined {
-        let event: unknown;
-        try {
-            event = JSON.parse(line);
-        } catch {
-            return undefined;
-        }
-        if (!isObject(event) || event.type !== 'control_response' || !isObject(event.response)) return undefined;
-        const response = event.response;
-        if (response.request_id !== REQUEST_ID) return undefined;
-        if (response.subtype !== 'success') {
-            return { kind: 'error', message: typeof response.error === 'string' ? response.error : 'Claude Code did not list its models.' };
-        }
-        const entries = isObject(response.response) && Array.isArray(response.response.models) ? response.response.models : [];
-        const models = entries.filter(isObject).map(entry => ClaudeModels.toModel(entry)).filter((m): m is ModelInfo => !!m);
-        return { kind: 'models', models };
+    /** The models in Claude Code's reply to `initialize`. */
+    public static read(reply: Json): ModelInfo[] {
+        const entries = Array.isArray(reply.models) ? reply.models : [];
+        return entries.filter(isObject).map(entry => ClaudeModels.toModel(entry)).filter((m): m is ModelInfo => !!m);
     }
     //#endregion
 }
