@@ -98,5 +98,6 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  mainWindow.beginQuit();
   void assistant.stop();
 });
