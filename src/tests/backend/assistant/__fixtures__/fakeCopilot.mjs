@@ -113,6 +113,9 @@ function handle({ id, method, params, result }) {
                 },
             });
             break;
+        case 'session/load':
+            out({ id, error: process.env.FAKE_COPILOT_SIGNED_OUT ? { code: -32000, message: 'Authentication required' } : { code: -32002, message: 'Resource not found' } });
+            break;
         case 'session/set_config_option':
             log({ kind: method, params });
             out({ id, result: {} });

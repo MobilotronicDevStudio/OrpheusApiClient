@@ -53,10 +53,18 @@ const ISOLATION_ARGS = [
     '--no-custom-instructions',
     '--no-ask-user',
     '--no-auto-update',
+    // Copilot saves its conversations on this computer; they needn't go to the user's GitHub account too.
+    '--sync-session=off',
 ];
 
 /** The protocol's error code for a CLI that isn't signed in. */
 const AUTHENTICATION_REQUIRED = -32000;
+
+/** Its error code for a session that doesn't exist. */
+const NOT_FOUND = -32002;
+
+/** No session has this id. */
+const NO_SESSION = '00000000-0000-0000-0000-000000000000';
 
 export class CopilotAgent extends CliAgent {
     //#region private
@@ -190,14 +198,19 @@ export class CopilotAgent extends CliAgent {
         return output.match(/\d+\.\d+\.\d+/)?.[0] ?? '';
     }
 
-    /** Copilot only opens a session when it is signed in. It doesn't say on which plan. */
+    /**
+     * Copilot has no request for this, but signed out it refuses to look for a
+     * session at all. Starting one would tell too, and leave it in the user's
+     * Copilot folder. It doesn't say on which plan.
+     */
     protected async checkSignIn(): Promise<CliSignIn> {
         const process = await this.open();
         try {
-            await process.request('session/new', { cwd: await this.host.workDir(), mcpServers: [] });
+            await process.request('session/load', { sessionId: NO_SESSION, cwd: await this.host.workDir(), mcpServers: [] });
             return { signedIn: true };
         } catch (error) {
             if (CopilotAgent.isSignedOut(error)) return { signedIn: false };
+            if (error instanceof JsonRpcError && error.code === NOT_FOUND) return { signedIn: true };
             throw error;
         } finally {
             await process.close();
