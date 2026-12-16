@@ -25,6 +25,9 @@ export class MainWindow {
 
   private closeFallbackTimer: NodeJS.Timeout | undefined;
 
+  /** Set while the app is quitting, as asking the renderer first interrupts that. */
+  private quitting = false;
+
   private static themeItem(appearance: Appearance, label: string, theme: AppTheme): Electron.MenuItemConstructorOptions {
     return {
       label,
@@ -34,7 +37,12 @@ export class MainWindow {
     };
   }
 
-  private static menu(window: BrowserWindow, appearance: Appearance): Electron.MenuItemConstructorOptions[] {
+  /**
+   * The menus a Mac expects first. Without the Edit menu, its copy and paste
+   * shortcuts do nothing.
+   */
+  private static leadingMenus(): Electron.MenuItemConstructorOptions[] {
+    if (process.platform === 'darwin') return [{ role: 'appMenu' }, { role: 'editMenu' }];
     return [
       {
         label: 'File',
@@ -48,6 +56,12 @@ export class MainWindow {
           }
         ]
       },
+    ];
+  }
+
+  private menu(): Electron.MenuItemConstructorOptions[] {
+    return [
+      ...MainWindow.leadingMenus(),
       {
         label: 'View',
         submenu: [
@@ -55,14 +69,14 @@ export class MainWindow {
             label: 'Toggle Developer Tools',
             accelerator: 'F12',
             click: () => {
-              window.webContents.toggleDevTools();
+              this.window?.webContents.toggleDevTools();
             }
           },
           {
             label: 'Reload',
             accelerator: 'Ctrl+R',
             click: () => {
-              window.webContents.reload();
+              this.window?.webContents.reload();
             }
           }
         ]
@@ -73,9 +87,9 @@ export class MainWindow {
           {
             label: 'Theme',
             submenu: [
-              MainWindow.themeItem(appearance, 'Light', 'light'),
-              MainWindow.themeItem(appearance, 'Dark', 'dark'),
-              MainWindow.themeItem(appearance, 'System', 'system'),
+              MainWindow.themeItem(this.appearance, 'Light', 'light'),
+              MainWindow.themeItem(this.appearance, 'Dark', 'dark'),
+              MainWindow.themeItem(this.appearance, 'System', 'system'),
             ]
           },
           {
@@ -86,14 +100,14 @@ export class MainWindow {
                 type: 'radio',
                 checked: true,
                 click: () => {
-                  window.webContents.send(IpcChannel.CHANGE_LOCALE, 'en');
+                  this.window?.webContents.send(IpcChannel.CHANGE_LOCALE, 'en');
                 }
               },
               {
                 label: 'Ελληνικά',
                 type: 'radio',
                 click: () => {
-                  window.webContents.send(IpcChannel.CHANGE_LOCALE, 'el');
+                  this.window?.webContents.send(IpcChannel.CHANGE_LOCALE, 'el');
                 }
               }
             ]
@@ -182,7 +196,7 @@ export class MainWindow {
     });
     this.window = window;
 
-    Menu.setApplicationMenu(Menu.buildFromTemplate(MainWindow.menu(window, this.appearance)));
+    Menu.setApplicationMenu(Menu.buildFromTemplate(this.menu()));
     window.once('ready-to-show', () => window.show());
 
     if (VITE_DEV_SERVER_URL) {
@@ -198,6 +212,11 @@ export class MainWindow {
     });
   }
 
+  /** Call when the app starts to quit, so it carries on once the renderer agrees. */
+  public beginQuit(): void {
+    this.quitting = true;
+  }
+
   /**
    * Records the renderer's verdict on a pending close.
    *
@@ -210,9 +229,14 @@ export class MainWindow {
       clearTimeout(this.closeFallbackTimer);
       this.closeFallbackTimer = undefined;
     }
-    if (!shouldClose) return;
+    if (!shouldClose) {
+      this.quitting = false;
+      return;
+    }
     this.closeConfirmed = true;
-    this.window?.close();
+    // On a Mac, closing the window alone would leave the app running.
+    if (this.quitting) app.quit();
+    else this.window?.close();
   }
 
   /** Sends to the renderer. Throws when the window isn't open. */
