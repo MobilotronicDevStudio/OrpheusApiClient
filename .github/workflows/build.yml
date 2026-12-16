@@ -15,8 +15,52 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Look at what changed
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Anything that isn't known to be documentation counts as code.
+      - id: files
+        run: |
+          files=$(git diff --name-only --no-renames "$BASE" HEAD)
+          code=false
+          while IFS= read -r file; do
+            case "$file" in
+              website/package.json) code=true ;;
+              website/* | docs/* | README.md | CONTRIBUTING.md | SECURITY.md) ;;
+              *) code=true ;;
+            esac
+          done <<< "$files"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+        env:
+          # A pull request is checked out merged, so its first parent is main.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+
+  # main requires these three checks by name, and a check that never reports blocks
+  # the pull request. So for documentation they report without doing the work.
+  documentation:
+    name: Typecheck, test and build (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'false'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - run: echo "Only documentation changed, nothing to build or test." >> "$GITHUB_STEP_SUMMARY"
+
   verify:
     name: Typecheck, test and build (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       # One system failing shouldn't hide whether the others pass.

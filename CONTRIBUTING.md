@@ -25,7 +25,7 @@ The website is in `website/`. Run it with `pnpm --filter orpheus-api-website dev
 - **Talk first about anything big.** Open an issue before a large change, so nobody spends a week on something that won't fit.
 - **One change per pull request.** A fix and a refactor are two pull requests.
 - **Tests come with the change.** A bug fix gets a test that fails without it.
-- **Typecheck and tests pass.** CI runs both on every pull request.
+- **Typecheck and tests pass.** CI runs both on every pull request, unless it only changes documentation.
 - **Follow the code style.** [docs/STYLE.md](docs/STYLE.md) describes how the code is designed: a class per job, code that reads top to bottom, and few comments.
 - **Update the docs** in `website/src/content/docs` when you change what a user sees.
 - **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `refactor:`, `docs:`, `ci:`, `chore:`.
