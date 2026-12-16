@@ -8,12 +8,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IpcChannel } from '@shared/types/ipc'
+import { DataFile } from '@/backend/storage/dataFile'
 import { DataFolder } from '@/backend/storage/dataFolder'
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>()
 const dialogs = {
   save: vi.fn<(options: { defaultPath?: string; filters?: unknown[] }) => Promise<{ canceled: boolean; filePath?: string }>>(),
-  open: vi.fn<(options: { filters?: unknown[] }) => Promise<{ canceled: boolean; filePaths: string[] }>>(),
+  open: vi.fn<(options: { defaultPath?: string; filters?: unknown[] }) => Promise<{ canceled: boolean; filePaths: string[] }>>(),
 }
 let userData = ''
 
@@ -22,7 +23,14 @@ vi.mock('electron', () => ({
   dialog: { showSaveDialog: (options: never) => dialogs.save(options), showOpenDialog: (options: never) => dialogs.open(options) },
 }))
 
+const { FileDialogs } = await import('@/backend/ipc/fileDialogs')
 const { FileHandlers } = await import('@/backend/ipc/fileHandlers')
+
+/** The handlers as a launch of the app makes them, on the same data folder each time. */
+function launch(): void {
+  const data = new DataFolder(dataDir())
+  new FileHandlers(data, new FileDialogs(new DataFile(data, 'last-folder.json'))).register()
+}
 
 function invoke<T = unknown>(channel: IpcChannel, ...args: unknown[]): Promise<T> {
   const handler = handlers.get(channel)
@@ -40,7 +48,7 @@ beforeEach(() => {
   dialogs.save.mockReset()
   dialogs.open.mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  new FileHandlers(new DataFolder(dataDir())).register()
+  launch()
 })
 
 afterEach(() => {
@@ -157,6 +165,32 @@ describe('dialogs', () => {
     expect(await invoke(IpcChannel.REMOVE_COLLECTION_FROM_DISK, chosen)).toBe(true)
   })
 
+  it('starts in the folder last chosen from, also after a restart', async () => {
+    const file = path.join(outside, 'c.json')
+    fs.writeFileSync(file, '{}')
+    dialogs.open.mockResolvedValue({ canceled: false, filePaths: [file] })
+    dialogs.save.mockResolvedValue({ canceled: true })
+    await invoke(IpcChannel.LOAD_JSON_FILE)
+    expect(dialogs.open.mock.calls[0][0].defaultPath).toBeUndefined()
+
+    launch()
+    await invoke(IpcChannel.LOAD_JSON_FILE)
+    await invoke(IpcChannel.SAVE_COLLECTION_FILE, 'Shop.json', '{}')
+    await invoke(IpcChannel.CHOOSE_SAVE_PATH)
+    expect(dialogs.open.mock.calls[1][0].defaultPath).toBe(outside)
+    expect(dialogs.save.mock.calls.map(([options]) => options.defaultPath)).toEqual([path.join(outside, 'Shop.json'), outside])
+  })
+
+  it('ignores a last folder that is gone or unreadable', async () => {
+    dialogs.save.mockResolvedValue({ canceled: true })
+    fs.mkdirSync(dataDir(), { recursive: true })
+    for (const text of [JSON.stringify({ folder: path.join(outside, 'gone') }), '{broken']) {
+      fs.writeFileSync(path.join(dataDir(), 'last-folder.json'), text)
+      await invoke(IpcChannel.SAVE_COLLECTION_FILE, 'Shop.json', '{}')
+    }
+    expect(dialogs.save.mock.calls.map(([options]) => options.defaultPath)).toEqual(['Shop.json', 'Shop.json'])
+  })
+
   it('returns null when a dialog is cancelled', async () => {
     dialogs.save.mockResolvedValue({ canceled: true })
     dialogs.open.mockResolvedValue({ canceled: true, filePaths: [] })
@@ -187,7 +221,7 @@ describe('dialogs', () => {
     dialogs.open.mockResolvedValue({ canceled: false, filePaths: [file] })
     expect(await invoke(IpcChannel.OPEN_DATA_FILE)).toEqual({ content: 'a,b\n1,2', extension: '.csv', fileName: 'Rows.CSV' })
     expect(await invoke(IpcChannel.OPEN_IMPORT_FILE, 'curl')).toEqual({ content: 'a,b\n1,2', extension: '.csv', fileName: 'Rows.CSV' })
-    expect(dialogs.open.mock.calls.map(call => call[0])).toMatchSnapshot()
+    expect(dialogs.open.mock.calls.map(([{ defaultPath: _lastFolder, ...options }]) => options)).toMatchSnapshot()
   })
 
   it.each(['openapi', 'postman', 'curl', 'orpheus'])('offers the right file types to import %s', async format => {

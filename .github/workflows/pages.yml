@@ -37,8 +37,6 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile --filter orpheus-api-website
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
 
       - run: pnpm --filter orpheus-api-website build
         env:
