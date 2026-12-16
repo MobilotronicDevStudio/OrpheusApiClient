@@ -12,8 +12,8 @@
 <script lang="ts">
 // Worker imports: Vite's ?worker transform produces only a lightweight
 // Worker constructor per import, without executing any Monaco main-thread code.
-import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
-import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
+import TsWorker from 'monaco-editor/language/typescript/ts.worker?worker'
 
 // Orpheus type declarations: completions, hover docs and error checking for
 // the orpheus API. Shared with the tests that keep them in step with the sandbox.
