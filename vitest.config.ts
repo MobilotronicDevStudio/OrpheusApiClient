@@ -13,6 +13,6 @@ export default defineConfig({
   test: {
     include: ['src/tests/**/*.test.ts'],
     environment: 'node',
-    globalSetup: ['src/tests/setup/buildScriptWorker.ts'],
+    globalSetup: ['src/tests/setup/buildPrograms.ts'],
   },
 })

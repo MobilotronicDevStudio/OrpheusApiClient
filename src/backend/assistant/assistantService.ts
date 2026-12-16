@@ -151,6 +151,10 @@ export class AssistantService {
         return this.providers.openTerminal(provider, action, this.current);
     }
 
+    public wslDistributions(): Promise<string[]> {
+        return this.providers.wslDistributions();
+    }
+
     public listModels(): Promise<AssistantModelOption[]> {
         return this.currentProvider().listModels();
     }

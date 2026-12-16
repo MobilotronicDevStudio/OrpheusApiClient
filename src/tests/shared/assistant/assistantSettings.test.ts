@@ -17,6 +17,11 @@ describe('normalizeSettings', () => {
     expect(settings.models.gemini).toBe('gemini-3.8-flash')
   })
 
+  it('reads CLI locations saved before WSL was supported', () => {
+    const settings = normalizeSettings({ cli: { codex: { path: ' C:\\codex.exe ' } } })
+    expect(settings.cli.codex).toEqual({ path: 'C:\\codex.exe', wsl: { distro: '', path: '' } })
+  })
+
   it('falls back to safe defaults for unknown or malformed values', () => {
     const settings = normalizeSettings({ provider: 'skynet', approvalMode: 'whatever', external: { enabled: 'yes', port: 80 } })
     expect(settings.provider).toBe('ollama')

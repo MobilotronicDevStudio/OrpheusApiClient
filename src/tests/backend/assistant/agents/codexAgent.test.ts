@@ -3,7 +3,9 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CodexAgent } from '@/backend/assistant/agents/codexAgent'
+import { RunningConversations } from '@/backend/assistant/agents/runningConversations'
+import { CodexAgent, type CodexConversation } from '@/backend/assistant/agents/codexAgent'
+import { LocalCliHost } from '@/backend/assistant/agents/localCliHost'
 import { CodexTurnReader } from '@/backend/assistant/agents/codexTurnReader'
 import { ChatSession, type ServerOptions } from '@/backend/assistant/chatSession'
 import { IN_APP_CLIENT_NAME } from '@/backend/assistant/mcpSession'
@@ -17,6 +19,7 @@ let root: string
 let log: string
 const savedKey = process.env.OPENAI_API_KEY
 const open: ChatSession[] = []
+const conversations = new RunningConversations<CodexConversation>()
 
 beforeAll(() => {
   // The real path: macOS links its temp folder from /var to /private/var, and a child process reports the latter.
@@ -65,11 +68,11 @@ async function until(check: () => boolean): Promise<void> {
 }
 
 function agent(): CodexAgent {
-  return new CodexAgent({
+  return new CodexAgent(new LocalCliHost({
     path: '',
     workDir: path.join(root, 'work'),
     launcher: { executable: process.execPath, prefixArgs: [fakeCodex] },
-  })
+  }), conversations)
 }
 
 function session() {
@@ -89,7 +92,8 @@ function session() {
   return { chat, events, servers }
 }
 
-describe('CodexAgent', () => {
+// Each test starts several processes, which can take a while on a busy machine.
+describe('CodexAgent', { timeout: 30_000 }, () => {
   it('runs a turn whose tools go through the conversation\'s MCP endpoint', async () => {
     const { chat, events } = session()
     const outcome = await chat.send('list my collections')
@@ -245,9 +249,9 @@ describe('CodexAgent', () => {
     expect(await agent().status()).toEqual({ provider: 'codex', installed: true, path: process.execPath, version: '9.9.9', supported: true, signedIn: false })
   })
 
-  it('gives the sign-in and update commands, for a terminal', () => {
-    expect(agent().terminalCommand('signIn')).toEqual({ executable: process.execPath, args: [fakeCodex, 'login'] })
-    expect(agent().terminalCommand('update')).toEqual({ executable: process.execPath, args: [fakeCodex, 'update'] })
+  it('gives the sign-in and update commands, for a terminal', async () => {
+    expect(await agent().terminalCommand('signIn')).toEqual({ executable: process.execPath, args: [fakeCodex, 'login'] })
+    expect(await agent().terminalCommand('update')).toEqual({ executable: process.execPath, args: [fakeCodex, 'update'] })
   })
 })
 

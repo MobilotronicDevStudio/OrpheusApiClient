@@ -13,7 +13,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  NModal, NButton, NInput, NInputNumber, NSpace, NText, NAlert, NIcon, NRadioGroup, NRadio,
+  NModal, NButton, NInput, NInputNumber, NSelect, NSpace, NText, NAlert, NIcon, NRadioGroup, NRadio,
   NSwitch, NTag, NTabs, NTabPane, useDialog, useMessage, useThemeVars
 } from 'naive-ui'
 import { CopyIcon, SuccessIcon, ErrorIcon } from '../icons'
@@ -22,12 +22,13 @@ import {
   isCliProvider,
   type AssistantProviderId,
   type AssistantSettings,
-  type CliStatus
+  type CliStatus,
+  type IpcResult
 } from '@shared/assistant/assistantSettings'
 import { KEY_ENVIRONMENT_VARIABLES, KEYED_PROVIDERS, type KeyedProvider, type KeyStatus } from '@shared/assistant/apiKeys'
 import { AssistantSettingsForm } from '../workspace/assistantSettingsForm'
 import { planName, summarizeProvider } from '../assistant/providerStatus'
-import { nextCliStep } from '../assistant/cliSetup'
+import { cliPlaces, nextCliStep } from '../assistant/cliSetup'
 
 const visible = defineModel<boolean>('show', { required: true })
 const props = defineProps<{ settings: AssistantSettings | null }>()
@@ -81,6 +82,18 @@ const keyStatus = computed((): KeyStatus | undefined => {
 
 const cliStep = computed(() =>
   isCliProvider(selected.value) && cliStatus.value ? nextCliStep(selected.value, cliStatus.value) : undefined)
+
+/** The selected CLI's WSL distribution; empty on this computer. */
+const distro = computed(() => (form.draft && isCliProvider(selected.value) ? form.draft.cli[selected.value].wsl.distro : ''))
+
+/** Where the selected CLI can run; none when this computer is the only place. */
+const placeOptions = computed(() => {
+  if (!isCliProvider(selected.value)) return []
+  return cliPlaces(distro.value, form.distributions).map(place => ({
+    label: place ? t('assistant.cli.wslDistro', { distro: place }) : t('assistant.cli.thisComputer'),
+    value: place
+  }))
+})
 
 onBeforeUnmount(() => form.dispose())
 
@@ -143,7 +156,14 @@ async function openTerminal(): Promise<void> {
 }
 
 async function recheckCli(): Promise<void> {
-  const result = await form.recheckCli()
+  reportCli(await form.recheckCli())
+}
+
+async function runCliIn(place: string): Promise<void> {
+  reportCli(await form.runCliIn(place))
+}
+
+function reportCli(result: IpcResult<AssistantSettings> | null): void {
   if (result && !result.ok) toast.error(result.error)
   if (result?.ok) emit('saved', result.value)
 }
@@ -219,6 +239,17 @@ async function copy(text: string | undefined): Promise<void> {
 
             <!-- A CLI on the user's own subscription -->
             <template v-if="isCliProvider(selected)">
+              <template v-if="placeOptions.length">
+                <n-text depth="3" class="field-label">{{ t('assistant.cli.runsIn') }}</n-text>
+                <n-select
+                  :value="distro"
+                  :options="placeOptions"
+                  size="small"
+                  :aria-label="t('assistant.cli.runsIn')"
+                  @update:value="runCliIn"
+                />
+              </template>
+
               <ul class="checklist">
                 <li>
                   <n-icon :class="cliStatus?.installed ? 'ok' : 'bad'"><SuccessIcon v-if="cliStatus?.installed" /><ErrorIcon v-else /></n-icon>
@@ -233,7 +264,7 @@ async function copy(text: string | undefined): Promise<void> {
               </ul>
 
               <div v-if="cliStep" class="cli-step">
-                <n-text>{{ t(cliStep.key, { provider: t(`assistant.providers.${selected}`) }) }}</n-text>
+                <n-text>{{ t(cliStep.key, { provider: t(`assistant.providers.${selected}`), distro: cliStep.distro ?? '' }) }}</n-text>
                 <n-text v-if="cliStatus?.error" depth="3" class="hint">{{ cliStatus.error }}</n-text>
                 <div v-if="cliStep.action" class="row">
                   <n-button size="small" type="primary" :disabled="form.waiting" @click="openTerminal">
@@ -241,13 +272,13 @@ async function copy(text: string | undefined): Promise<void> {
                   </n-button>
                 </div>
                 <n-text v-if="form.waiting" depth="3" class="hint">{{ t('assistant.cliSetup.waiting') }}</n-text>
-                <n-text v-else-if="cliStep.command" depth="3" class="hint">{{ t('assistant.cliSetup.orRun', { command: cliStep.command }) }}</n-text>
+                <n-text v-else-if="cliStep.command" depth="3" class="hint">{{ t(cliStep.distro ? 'assistant.cliSetup.orRunWsl' : 'assistant.cliSetup.orRun', { command: cliStep.command, distro: cliStep.distro ?? '' }) }}</n-text>
               </div>
 
               <n-text depth="3" class="field-label">{{ t('assistant.cli.location') }}</n-text>
               <div class="row">
                 <n-input
-                  v-model:value="form.draft.cli[selected].path"
+                  v-model:value="form.cliPath"
                   size="small"
                   clearable
                   class="grow"

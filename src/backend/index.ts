@@ -49,7 +49,11 @@ const assistant = new AssistantService({
   servers: new AppAssistantServers(bridge, scripts),
   token: new EndpointToken(cipher, new DataFile(data, 'assistant-endpoint.json', PRIVATE_FILE)),
   // CLI backends run in empty folders of Orpheus's own, kept between turns so conversations resume.
-  providers: new AssistantProviders(keys, { cliWorkRoot: path.join(userData, 'assistant-cli') }),
+  providers: new AssistantProviders(keys, {
+    cliWorkRoot: path.join(userData, 'assistant-cli'),
+    // Bundled next to the main entry, and run by the app's own executable as plain Node.
+    mcpBridge: { executable: process.execPath, script: path.join(MAIN_DIST, 'mcpBridgeMain.js') },
+  }),
 });
 
 const commandLine = new CommandLineInstaller(

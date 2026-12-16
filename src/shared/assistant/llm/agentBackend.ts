@@ -40,6 +40,8 @@ export interface AgentTurnResult {
 export interface AgentBackend {
     readonly kind: 'agent';
     readonly id: string;
+    /** Where it runs, when not on this computer itself. A conversation can't follow it elsewhere. */
+    readonly place?: string;
     listModels(): Promise<ModelInfo[]>;
     /** Runs one user turn to its end. Never rejects: failures come back in the result. */
     runTurn(request: AgentTurnRequest): Promise<AgentTurnResult>;

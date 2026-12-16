@@ -51,6 +51,8 @@ export class AssistantHandlers {
             });
         });
 
+        ipcMain.handle(IpcChannel.ASSISTANT_WSL_DISTRIBUTIONS, (): Promise<string[]> => this.assistant.wslDistributions());
+
         ipcMain.handle(IpcChannel.ASSISTANT_LIST_MODELS, (): Promise<IpcResult<AssistantModelOption[]>> =>
             IpcCommon.attempt(() => this.assistant.listModels()),
         );

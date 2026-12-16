@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ClaudeCodeAgent } from '@/backend/assistant/agents/claudeCodeAgent'
+import { LocalCliHost } from '@/backend/assistant/agents/localCliHost'
 import { ClaudeStreamReader } from '@/backend/assistant/agents/claudeStreamReader'
 import { CliCommon } from '@/backend/assistant/agents/cliCommon'
 import { ChatSession, type ServerOptions } from '@/backend/assistant/chatSession'
@@ -40,11 +41,11 @@ function calls(): { args: string[]; cwd: string; hasAnthropicKey: boolean; hasTo
 }
 
 function agent(): ClaudeCodeAgent {
-  return new ClaudeCodeAgent({
+  return new ClaudeCodeAgent(new LocalCliHost({
     path: '',
     workDir: path.join(root, 'work'),
     launcher: { executable: process.execPath, prefixArgs: [fakeClaude] },
-  })
+  }))
 }
 
 function session() {
@@ -89,8 +90,8 @@ describe('ClaudeCodeAgent', () => {
     const [call] = calls()
 
     expect(call.args).toEqual(expect.arrayContaining(['--print', '--strict-mcp-config', '--disable-slash-commands']))
-    expect(call.args[call.args.indexOf('--tools') + 1]).toBe('')
-    expect(call.args[call.args.indexOf('--setting-sources') + 1]).toBe('')
+    expect(call.args).toContain('--tools=')
+    expect(call.args).toContain('--setting-sources=')
     expect(call.args[call.args.indexOf('--permission-prompts') + 1]).toBe('none')
     expect(call.args[call.args.indexOf('--allowedTools') + 1]).toBe('mcp__orpheus')
     expect(call.args[call.args.indexOf('--model') + 1]).toBe('haiku')
@@ -156,7 +157,7 @@ describe('ClaudeCodeAgent', () => {
     expect(JSON.stringify(models)).not.toContain('someone@example.com')
     const call = calls().find(c => c.args.includes('--input-format'))!
     expect(call.args).toEqual(expect.arrayContaining(['--input-format', 'stream-json', '--strict-mcp-config']))
-    expect(call.args[call.args.indexOf('--tools') + 1]).toBe('')
+    expect(call.args).toContain('--tools=')
     expect(call.hasAnthropicKey).toBe(false)
   })
 
@@ -181,10 +182,10 @@ describe('ClaudeCodeAgent', () => {
     }
   })
 
-  it('gives the sign-in and update commands, for a terminal', () => {
+  it('gives the sign-in and update commands, for a terminal', async () => {
     const backend = agent()
-    expect(backend.terminalCommand('signIn')).toEqual({ executable: process.execPath, args: [fakeClaude, 'auth', 'login'] })
-    expect(backend.terminalCommand('update')).toEqual({ executable: process.execPath, args: [fakeClaude, 'update'] })
+    expect(await backend.terminalCommand('signIn')).toEqual({ executable: process.execPath, args: [fakeClaude, 'auth', 'login'] })
+    expect(await backend.terminalCommand('update')).toEqual({ executable: process.execPath, args: [fakeClaude, 'update'] })
   })
 
   it('reports a signed-out CLI as installed and up to date, and says nothing of the account', async () => {

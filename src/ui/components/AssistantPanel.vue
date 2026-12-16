@@ -24,6 +24,7 @@ import {
   isCliProvider,
   type AssistantModelOption,
   type AssistantProviderId,
+  type AssistantSettings,
   type AssistantTurnOutcome
 } from '@shared/assistant/assistantSettings'
 import type { CostTier } from '@shared/assistant/llm/chatProvider'
@@ -113,6 +114,14 @@ const looseCards = computed(() => {
 const models = new AssistantModels({ invoke: (channel, ...args) => window.orpheus.ipc.invoke(channel, ...args) })
 const showSettings = ref(false)
 
+/** Where the CLI in use runs, when there is a choice of place: "Codex (Ubuntu)". */
+const runsIn = computed(() => {
+  const provider = models.settings?.provider
+  const place = provider && models.placeOf(provider)
+  if (!provider || place === undefined) return undefined
+  return `${t(`assistant.providers.${provider}`)} (${place || t('assistant.cli.thisComputer')})`
+})
+
 /** Grouped by how the user pays, each with whether it is set up. */
 const providerOptions = computed(() => PROVIDER_GROUPS.map(({ group, providers }) => ({
   type: 'group' as const,
@@ -141,6 +150,11 @@ async function selectProvider(provider: AssistantProviderId): Promise<void> {
     await chat.newChat()
   }
   await models.selectProvider(provider)
+}
+
+async function settingsSaved(next: AssistantSettings): Promise<void> {
+  if (models.isMovedBy(next) && chat.items.length) await chat.newChat()
+  models.settingsSaved(next)
 }
 
 /** What the user still has to do before the CLI in use works; shown in place of the chat's hints. */
@@ -250,6 +264,7 @@ const canSend = computed(() => !!chat.draft.trim() && !chat.busy && !!models.cur
     <div class="assistant-header">
       <div class="header-row">
         <n-text strong>{{ t('assistant.title') }}</n-text>
+        <n-text v-if="runsIn" depth="3" class="runs-in" :title="runsIn">{{ runsIn }}</n-text>
         <span class="spacer" />
         <n-tooltip :delay="500">
           <template #trigger>
@@ -303,11 +318,11 @@ const canSend = computed(() => !!chat.draft.trim() && !chat.busy && !!models.cur
       <n-text v-if="selectedFacts && !cliStep" depth="3" class="model-facts" :title="selectedFacts">{{ selectedFacts }}</n-text>
     </div>
 
-    <AssistantSettingsDialog v-model:show="showSettings" :settings="models.settings" @saved="models.settingsSaved" @providers-changed="models.recheck" />
+    <AssistantSettingsDialog v-model:show="showSettings" :settings="models.settings" @saved="settingsSaved" @providers-changed="models.recheck" />
 
     <!-- The CLI in use isn't ready: say what to do, and help do it -->
     <n-alert v-if="cliStep && models.settings" type="info" :show-icon="false" class="models-error cli-setup">
-      <div>{{ t(cliStep.key, { provider: t(`assistant.providers.${models.settings.provider}`) }) }}</div>
+      <div>{{ t(cliStep.key, { provider: t(`assistant.providers.${models.settings.provider}`), distro: cliStep.distro ?? '' }) }}</div>
       <div class="cli-setup-actions">
         <n-button v-if="cliStep.action" size="tiny" type="primary" :disabled="models.waiting" @click="openTerminal">
           {{ t(`assistant.cliSetup.${cliStep.action}`) }}
@@ -315,7 +330,7 @@ const canSend = computed(() => !!chat.draft.trim() && !chat.busy && !!models.cur
         <n-button size="tiny" secondary @click="models.recheck">{{ t('assistant.cli.recheck') }}</n-button>
       </div>
       <n-text v-if="models.waiting" depth="3" class="cli-setup-hint">{{ t('assistant.cliSetup.waiting') }}</n-text>
-      <n-text v-else-if="cliStep.command" depth="3" class="cli-setup-hint">{{ t('assistant.cliSetup.orRun', { command: cliStep.command }) }}</n-text>
+      <n-text v-else-if="cliStep.command" depth="3" class="cli-setup-hint">{{ t(cliStep.distro ? 'assistant.cliSetup.orRunWsl' : 'assistant.cliSetup.orRun', { command: cliStep.command, distro: cliStep.distro ?? '' }) }}</n-text>
     </n-alert>
 
     <n-alert v-else-if="models.error" type="warning" :show-icon="false" class="models-error">
@@ -433,6 +448,14 @@ const canSend = computed(() => !!chat.draft.trim() && !chat.busy && !!models.cur
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.runs-in {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
 }
 
 .provider-select {

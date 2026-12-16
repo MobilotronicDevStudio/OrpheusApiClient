@@ -35,12 +35,14 @@ export class AssistantSettingsForm {
         keys: null as KeysOverview | null,
         statuses: [] as ProviderStatus[],
         external: null as ExternalEndpointStatus | null,
+        distributions: [] as string[],
         checking: false,
         saving: false,
         waiting: false,
     });
     private stopWaiting: (() => void) | null = null;
-    private endpointQueue: Promise<void> = Promise.resolve();
+    private saves: Promise<void> = Promise.resolve();
+    private lastCheck = 0;
 
     private static clone<T>(value: T): T {
         return JSON.parse(JSON.stringify(value));
@@ -60,18 +62,28 @@ export class AssistantSettingsForm {
         return result;
     }
 
-    /** Saves the saved settings with only the draft's endpoint settings changed. */
-    private async saveEndpoint(): Promise<IpcResult<AssistantSettings> | null> {
+    private async refreshDistributions(): Promise<void> {
+        this.state.distributions = await this.invoke(IpcChannel.ASSISTANT_WSL_DISTRIBUTIONS) as string[];
+    }
+
+    /** Saves the saved settings with only one part of the draft changed; null when it didn't change. */
+    private async savePart(part: 'external' | 'cli'): Promise<IpcResult<AssistantSettings> | null> {
         const { saved, draft } = this.state;
-        if (!saved || !draft || JSON.stringify(draft.external) === JSON.stringify(saved.external)) return null;
-        const next = { ...AssistantSettingsForm.clone(saved), external: AssistantSettingsForm.clone(draft.external) };
+        if (!saved || !draft || JSON.stringify(draft[part]) === JSON.stringify(saved[part])) return null;
+        const next = { ...AssistantSettingsForm.clone(saved), [part]: AssistantSettingsForm.clone(draft[part]) };
         const result = await this.invoke(IpcChannel.ASSISTANT_SAVE_SETTINGS, next) as IpcResult<AssistantSettings>;
         if (result.ok) {
             this.state.saved = result.value;
-            if (this.state.draft) this.state.draft.external = AssistantSettingsForm.clone(result.value.external);
+            if (this.state.draft) Object.assign(this.state.draft, { [part]: AssistantSettingsForm.clone(result.value[part]) });
         }
-        await this.refreshExternal();
         return result;
+    }
+
+    /** One at a time, so quick changes are saved in the order they were made. */
+    private enqueue<T>(save: () => Promise<T>): Promise<T> {
+        const next = this.saves.then(save);
+        this.saves = next.then(() => undefined, () => undefined);
+        return next;
     }
     //#endregion
 
@@ -93,6 +105,24 @@ export class AssistantSettingsForm {
 
     public get external(): ExternalEndpointStatus | null { return this.state.external; }
 
+    /** The WSL distributions a CLI can run in; none outside Windows. */
+    public get distributions(): string[] { return this.state.distributions; }
+
+    /** The selected CLI's location where it runs: on this computer, or in its WSL distribution. */
+    public get cliPath(): string {
+        const { draft, selected } = this.state;
+        if (!draft || !isCliProvider(selected)) return '';
+        const location = draft.cli[selected];
+        return location.wsl.distro ? location.wsl.path : location.path;
+    }
+    public set cliPath(value: string) {
+        const { draft, selected } = this.state;
+        if (!draft || !isCliProvider(selected)) return;
+        const location = draft.cli[selected];
+        if (location.wsl.distro) location.wsl.path = value;
+        else location.path = value;
+    }
+
     public get checking(): boolean { return this.state.checking; }
 
     public get saving(): boolean { return this.state.saving; }
@@ -113,7 +143,7 @@ export class AssistantSettingsForm {
         this.state.draft = AssistantSettingsForm.clone(settings);
         this.state.selected = settings.provider;
         this.state.keyInput = '';
-        await Promise.all([this.refreshKeys(), this.refreshExternal(), this.refreshStatuses()]);
+        await Promise.all([this.refreshKeys(), this.refreshExternal(), this.refreshDistributions(), this.refreshStatuses()]);
     }
 
     public readonly select = (provider: AssistantProviderId): void => {
@@ -124,27 +154,36 @@ export class AssistantSettingsForm {
 
     /** Checks every provider again. */
     public readonly refreshStatuses = async (): Promise<void> => {
+        const check = ++this.lastCheck;
         this.state.checking = true;
         try {
-            this.state.statuses = await this.invoke(IpcChannel.ASSISTANT_PROVIDER_STATUS) as ProviderStatus[];
+            const statuses = await this.invoke(IpcChannel.ASSISTANT_PROVIDER_STATUS) as ProviderStatus[];
+            // Starting WSL can take longer than a later check elsewhere: only the latest counts.
+            if (check === this.lastCheck) this.state.statuses = statuses;
         } finally {
-            this.state.checking = false;
+            if (check === this.lastCheck) this.state.checking = false;
         }
     };
 
     /**
-     * Checks a CLI again, first saving a location the user just typed, so the
-     * check is of the CLI they pointed at. Returns the saved settings when it saved.
+     * Checks a CLI again, first saving where the user just said it is, so the
+     * check is of the CLI they pointed at. Other edits still wait for Save.
+     * Returns the saved settings when it saved.
      */
     public readonly recheckCli = async (): Promise<IpcResult<AssistantSettings> | null> => {
-        const provider = this.state.selected;
-        const draft = this.state.draft;
-        let result: IpcResult<AssistantSettings> | null = null;
-        if (draft && isCliProvider(provider) && draft.cli[provider].path !== this.state.saved?.cli[provider].path) {
-            result = await this.persist();
-        }
+        const result = await this.enqueue(() => this.savePart('cli'));
         await this.refreshStatuses();
         return result;
+    };
+
+    /** Moves the selected CLI to a WSL distribution, or to this computer when empty, and checks it there. */
+    public readonly runCliIn = async (distro: string): Promise<IpcResult<AssistantSettings> | null> => {
+        const { draft, selected } = this.state;
+        if (!draft || !isCliProvider(selected)) return null;
+        this.dispose();
+        draft.cli[selected].wsl.distro = distro;
+        this.state.statuses = this.state.statuses.filter(s => s.provider !== selected);
+        return this.recheckCli();
     };
 
     /**
@@ -214,10 +253,11 @@ export class AssistantSettingsForm {
      * Returns null when the endpoint's settings didn't change.
      */
     public readonly applyEndpoint = (): Promise<IpcResult<AssistantSettings> | null> => {
-        // One at a time, so quick toggles are saved in the order they were made.
-        const next = this.endpointQueue.then(() => this.saveEndpoint());
-        this.endpointQueue = next.then(() => undefined, () => undefined);
-        return next;
+        return this.enqueue(async () => {
+            const result = await this.savePart('external');
+            if (result) await this.refreshExternal();
+            return result;
+        });
     };
 
     public async regenerateToken(): Promise<void> {

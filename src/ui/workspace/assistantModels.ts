@@ -10,7 +10,7 @@ import {
     type CliTerminalAction,
     type ProviderStatus,
 } from '@shared/assistant/assistantSettings';
-import { nextCliStep, openCliTerminal, waitUntilReady } from '../assistant/cliSetup';
+import { cliPlaces, nextCliStep, openCliTerminal, waitUntilReady } from '../assistant/cliSetup';
 import { preferredModel } from '@shared/assistant/llm/modelCatalog';
 
 export interface AssistantModelsOptions {
@@ -30,6 +30,7 @@ export class AssistantModels {
         error: null as string | null,
         loading: false,
         statuses: [] as ProviderStatus[],
+        distributions: [] as string[],
         waiting: false,
     });
     private initializing: Promise<void> | null = null;
@@ -41,6 +42,10 @@ export class AssistantModels {
         if (!provider || !isCliProvider(provider)) return true;
         const status = this.statusOf(provider);
         return status?.kind === 'cli' && !nextCliStep(provider, status.cli);
+    }
+
+    private async loadDistributions(): Promise<void> {
+        this.state.distributions = await this.invoke(IpcChannel.ASSISTANT_WSL_DISTRIBUTIONS) as string[];
     }
 
     private async save(next: AssistantSettings): Promise<void> {
@@ -92,6 +97,24 @@ export class AssistantModels {
         return this.state.statuses.find(s => s.provider === provider);
     }
 
+    /**
+     * Where a provider's CLI runs: a WSL distribution, or this computer when
+     * empty. Undefined when there is no choice of place to tell apart.
+     */
+    public placeOf(provider: AssistantProviderId): string | undefined {
+        const { settings, distributions } = this.state;
+        if (!settings || !isCliProvider(provider)) return undefined;
+        const { distro } = settings.cli[provider].wsl;
+        return cliPlaces(distro, distributions).length ? distro : undefined;
+    }
+
+    /** Whether `next` moves the CLI in use into WSL or out of it, where its conversation can't follow. */
+    public isMovedBy(next: AssistantSettings): boolean {
+        const { settings } = this.state;
+        if (!settings || !isCliProvider(settings.provider)) return false;
+        return settings.cli[settings.provider].wsl.distro !== next.cli[settings.provider].wsl.distro;
+    }
+
     /** The chosen model's id; empty when none is chosen. */
     public get current(): string {
         return this.state.settings ? selectedModel(this.state.settings) : '';
@@ -105,7 +128,7 @@ export class AssistantModels {
     public initialize(): Promise<void> {
         this.initializing ??= (async () => {
             this.state.settings = await this.invoke(IpcChannel.ASSISTANT_GET_SETTINGS) as AssistantSettings;
-            await Promise.all([this.loadModels(), this.loadStatuses()]);
+            await Promise.all([this.loadModels(), this.loadStatuses(), this.loadDistributions()]);
         })();
         return this.initializing;
     }
@@ -189,6 +212,7 @@ export class AssistantModels {
         this.state.settings = next;
         void this.loadModels();
         void this.loadStatuses();
+        void this.loadDistributions();
     };
     //#endregion
 }

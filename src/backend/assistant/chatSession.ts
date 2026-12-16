@@ -49,7 +49,7 @@ export class ChatSession {
     private bodies = new BodyStore();
 
     /** The provider or backend the conversation so far was held with. */
-    private owner: { id: string; agent: boolean } | undefined;
+    private owner: { id: string; agent: boolean; place?: string } | undefined;
     /** The agent backend that holds this conversation, told when it ends. */
     private holder: AgentBackend | undefined;
 
@@ -109,9 +109,10 @@ export class ChatSession {
      */
     private async startOverIfMoved(provider: ChatProvider | AgentBackend): Promise<void> {
         const agent = isAgentBackend(provider);
-        const moved = this.owner !== undefined && this.owner.id !== provider.id;
+        const place = isAgentBackend(provider) ? provider.place : undefined;
+        const moved = this.owner !== undefined && (this.owner.id !== provider.id || this.owner.place !== place);
         if (moved && (agent || this.owner!.agent)) await this.forget();
-        this.owner = { id: provider.id, agent };
+        this.owner = { id: provider.id, agent, place };
     }
 
     private async forget(): Promise<void> {
