@@ -2,7 +2,9 @@
 //
 // Speaks the parts of Codex's app-server protocol Orpheus uses, and really
 // connects to the MCP endpoint it is configured with, with the token from
-// the environment variable it is told to read, the way Codex does. What the
+// the environment variable it is told to read, the way Codex does; or starts
+// the stdio server it is configured with, passing on only the variables the
+// configuration names. What the
 // user says picks the behaviour: "slow" waits to be interrupted, "crash"
 // exits, "fail" ends the turn with an error, "what did I say" answers from
 // the thread's memory, anything else lists the collections through the MCP
@@ -10,6 +12,7 @@
 import { appendFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const args = process.argv.slice(2);
@@ -43,10 +46,20 @@ const notify = (method, params) => out({ method, params });
 function orpheusServer() {
     const setting = args.find(arg => arg.startsWith('mcp_servers.orpheus='));
     if (!setting) return undefined;
-    return {
-        url: setting.match(/url="([^"]+)"/)[1],
-        tokenVariable: setting.match(/bearer_token_env_var="([^"]+)"/)[1],
-    };
+    const command = setting.match(/command=("(?:[^"\\]|\\.)*")/);
+    if (command) {
+        const named = JSON.parse(setting.match(/env_vars=(\[[^\]]*\])/)[1]);
+        const fixed = [...setting.match(/[{,]env=\{([^}]*)\}/)[1].matchAll(/(\w+)=("[^"]*")/g)].map(([, name, value]) => [name, JSON.parse(value)]);
+        return new StdioClientTransport({
+            command: JSON.parse(command[1]),
+            args: JSON.parse(setting.match(/args=(\[[^\]]*\])/)[1]),
+            env: Object.fromEntries([...named.filter(name => name in process.env).map(name => [name, process.env[name]]), ...fixed]),
+        });
+    }
+    const tokenVariable = setting.match(/bearer_token_env_var="([^"]+)"/)[1];
+    return new StreamableHTTPClientTransport(new URL(setting.match(/url="([^"]+)"/)[1]), {
+        requestInit: { headers: { Authorization: `Bearer ${process.env[tokenVariable] ?? ''}` } },
+    });
 }
 
 const threads = new Map();
@@ -90,11 +103,8 @@ async function runTurn(threadId, turnId, text) {
 
     const call = { type: 'mcpToolCall', id: 'call-1', server: 'orpheus', tool: 'list_collections', arguments: {}, status: 'inProgress' };
     notify('item/started', { threadId, turnId, item: call });
-    const server = orpheusServer();
     const client = new Client({ name: 'codex', version: '9.9.9' });
-    await client.connect(new StreamableHTTPClientTransport(new URL(server.url), {
-        requestInit: { headers: { Authorization: `Bearer ${process.env[server.tokenVariable] ?? ''}` } },
-    }));
+    await client.connect(orpheusServer());
     const listing = await client.callTool({ name: 'list_collections', arguments: {} });
     await client.close();
     notify('item/completed', {

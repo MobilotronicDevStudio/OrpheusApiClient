@@ -9,16 +9,8 @@ import { ProviderError, type ModelInfo } from '../../../shared/assistant/llm/cha
 import { ErrorCommon } from '../../../shared/common/errorCommon';
 import type { AgentBackend, AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
 import { CliCommon } from './cliCommon';
+import type { CliHost, CliLaunch, CliLaunchOptions, CliProgram } from './cliHost';
 import type { TerminalCommand } from './terminalLauncher';
-
-export interface CliAgentOptions {
-    /** The configured path to the CLI; empty to find it. */
-    path: string;
-    /** An empty folder Orpheus owns, used as the CLI's working folder. */
-    workDir: string;
-    /** Runs this program, with these arguments first, instead of the CLI it finds. For tests. */
-    launcher?: { executable: string; prefixArgs: string[] };
-}
 
 /** Whether the CLI is signed in, and on which plan; never the account itself. */
 export interface CliSignIn {
@@ -32,13 +24,13 @@ export abstract class CliAgent implements AgentBackend {
 
     /** The installed version. Throws when the CLI doesn't start. */
     private async version(): Promise<string> {
-        const command = this.command(['--version']);
-        return this.versionOf(await CliCommon.capture(command.executable, command.args));
+        const { executable, args, env } = await this.launch(['--version']);
+        return this.versionOf(await CliCommon.capture(executable, args, env));
     }
     //#endregion
 
     //#region protected
-    protected readonly options: CliAgentOptions;
+    protected readonly host: CliHost;
 
     /** The name the user knows the CLI by. */
     protected abstract readonly displayName: string;
@@ -67,26 +59,29 @@ export abstract class CliAgent implements AgentBackend {
      */
     protected abstract fetchModels(): Promise<ModelInfo[]>;
 
-    /** @throws ProviderError when the CLI isn't installed. */
-    protected executable(): string {
-        return this.options.launcher?.executable ?? CliCommon.locate(CLI_PROGRAMS[this.id].program, this.options.path, this.displayName, this.installFolders);
+    protected get program(): CliProgram {
+        return { name: CLI_PROGRAMS[this.id].program, displayName: this.displayName, installFolders: this.installFolders };
     }
 
     /** @throws ProviderError when the CLI isn't installed. */
-    protected command(args: string[]): TerminalCommand {
-        return { executable: this.executable(), args: [...(this.options.launcher?.prefixArgs ?? []), ...args] };
+    protected launch(args: string[], options?: CliLaunchOptions): Promise<CliLaunch> {
+        return this.host.launch(this.program, args, options);
     }
     //#endregion
 
     //#region constructor
-    constructor(options: CliAgentOptions) {
-        this.options = options;
+    constructor(host: CliHost) {
+        this.host = host;
     }
     //#endregion
 
     //#region public
     public readonly kind = 'agent';
     public abstract readonly id: CliProviderId;
+
+    public get place(): string | undefined {
+        return this.host.distro;
+    }
 
     /** The models the user's CLI offers, asked once per backend; a failed ask is retried next time. */
     public listModels(): Promise<ModelInfo[]> {
@@ -102,20 +97,21 @@ export abstract class CliAgent implements AgentBackend {
      * only the plan name: never the account's email, organization or ids.
      */
     public async status(): Promise<CliStatus> {
+        const where = { provider: this.id, ...(this.host.distro ? { distro: this.host.distro } : {}) };
         let path: string;
         try {
-            path = this.executable();
+            path = await this.host.locate(this.program);
         } catch (error) {
-            return { provider: this.id, installed: false, error: ErrorCommon.messageOf(error) };
+            return { ...where, installed: false, error: ErrorCommon.messageOf(error) };
         }
         let version: string;
         try {
             version = await this.version();
         } catch {
-            return { provider: this.id, installed: true, path, version: '', supported: false, signedIn: false, error: `${this.displayName} didn't start. Check that it runs in a terminal.` };
+            return { ...where, installed: true, path, version: '', supported: false, signedIn: false, error: `${this.displayName} didn't start. Check that it runs in a terminal.` };
         }
         const supported = CliCommon.compareVersions(version, this.minimumVersion) >= 0;
-        const base = { provider: this.id, installed: true, path, version, supported } as const;
+        const base = { ...where, installed: true, path, version, supported } as const;
         if (!supported) return { ...base, signedIn: false, error: `Orpheus needs ${this.displayName} ${this.minimumVersion} or later.` };
         try {
             const signIn = await this.checkSignIn();
@@ -130,8 +126,9 @@ export abstract class CliAgent implements AgentBackend {
      *
      * @throws ProviderError when the CLI isn't installed.
      */
-    public terminalCommand(action: CliTerminalAction): TerminalCommand {
-        return this.command([...CLI_PROGRAMS[this.id][action]]);
+    public async terminalCommand(action: CliTerminalAction): Promise<TerminalCommand> {
+        const { executable, args } = await this.launch([...CLI_PROGRAMS[this.id][action]]);
+        return { executable, args };
     }
 
     public abstract runTurn(request: AgentTurnRequest): Promise<AgentTurnResult>;

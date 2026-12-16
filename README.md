@@ -24,7 +24,7 @@
 
 - **An assistant that does the work.** It sends requests, runs collections, groups failures and writes tests. Every run waits for your approval, and every change arrives as a diff.
 - **Secrets it can never see.** Secret variables, credentials, tokens and cookies are redacted before any model sees them, and there is no switch to turn that off. If a request it influenced would go to a host you have never used, Orpheus stops and asks.
-- **Your model, or your editor's.** Use your Claude or ChatGPT subscription through Claude Code or Codex, Ollama locally, or Anthropic, OpenAI or Gemini with your own key. Or turn on the local MCP endpoint and drive Orpheus from Claude Code, VS Code or Cursor under the same rules.
+- **Your model, or your editor's.** Use your Claude, ChatGPT or GitHub Copilot subscription through Claude Code, Codex or Copilot CLI, on your computer or in WSL, Ollama locally, or Anthropic, OpenAI or Gemini with your own key. Or turn on the local MCP endpoint and drive Orpheus from Claude Code, VS Code or Cursor under the same rules.
 - **Every case on one request.** Keep named versions of a body and of its scripts, and pick which one runs.
 - **Free, all of it.** No paid tier, no account and no feature held back.
 

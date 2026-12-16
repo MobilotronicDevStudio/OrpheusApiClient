@@ -89,6 +89,26 @@ describe('ChatSession', () => {
     expect(chat.history.map(m => m.role)).toEqual(['user', 'assistant'])
   })
 
+  it('starts over when an agent backend moves to another place', async () => {
+    const windows = echoAgent()
+    const wsl = { ...echoAgent(), place: 'Ubuntu' }
+    let current: AgentBackend = windows
+    const chat = new ChatSession({
+      createServer: options => fixtureServer(options).server,
+      provider: () => current,
+      model: () => 'm',
+      emit: () => {},
+    })
+    await chat.send('one')
+    current = wsl
+    await chat.send('two')
+    await chat.send('three')
+
+    expect(wsl.requests.map(r => r.resumeId)).toEqual([undefined, 'cli-conversation'])
+    expect(chat.history.map(m => m.content)).not.toContain('one')
+    await chat.reset()
+  })
+
   it('starts over when the conversation moves to or from an agent backend, but not between chat providers', async () => {
     const agent = echoAgent()
     let current: ChatProvider | AgentBackend = echoProvider()

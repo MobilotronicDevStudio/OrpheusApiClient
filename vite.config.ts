@@ -28,7 +28,8 @@ export default defineConfig(({ command }) => {
       electron({
         main: {
           // Scripts run on worker threads, which load scriptWorker.js from next to the main entry.
-          entry: ['src/backend/index.ts', 'src/backend/scripting/scriptWorker.ts'],
+          // CLIs in WSL start mcpBridgeMain.js from there too, to reach the assistant's tools.
+          entry: ['src/backend/index.ts', 'src/backend/scripting/scriptWorker.ts', 'src/backend/assistant/mcpBridgeMain.ts'],
           vite: {
             build: {
               ...output,

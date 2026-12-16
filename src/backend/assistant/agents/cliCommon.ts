@@ -27,7 +27,7 @@ const SAVED_PATH_KEYS = [
 export interface CliRunOptions {
     executable: string;
     args: string[];
-    cwd: string;
+    cwd?: string;
     env: NodeJS.ProcessEnv;
     stdin?: string;
     signal?: AbortSignal;
@@ -180,9 +180,9 @@ export class CliCommon {
      * code: for commands that answer with a non-zero code, such as a sign-in
      * check while signed out.
      */
-    public static output(executable: string, args: string[], env: NodeJS.ProcessEnv = process.env): Promise<{ exitCode: number | null; stdout: string }> {
+    public static output(executable: string, args: string[], env: NodeJS.ProcessEnv = process.env, timeout = CAPTURE_TIMEOUT_MS): Promise<{ exitCode: number | null; stdout: string }> {
         return new Promise((resolve, reject) => {
-            const child = spawn(executable, args, { env, windowsHide: true, timeout: CAPTURE_TIMEOUT_MS, stdio: ['ignore', 'pipe', 'ignore'] });
+            const child = spawn(executable, args, { env, windowsHide: true, timeout, stdio: ['ignore', 'pipe', 'ignore'] });
             let stdout = '';
             child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout += chunk; });
             child.on('error', reject);

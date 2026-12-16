@@ -17,7 +17,6 @@
  * server, whose tool rules (sanitizing, run approvals, change proposals)
  * therefore hold exactly as in the in-app loop.
  */
-import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { AgentTurnRequest, AgentTurnResult } from '../../../shared/assistant/llm/agentBackend';
@@ -26,7 +25,8 @@ import { cliCommandLine } from '../../../shared/assistant/assistantSettings';
 import { ErrorCommon } from '../../../shared/common/errorCommon';
 import { CliAgent, type CliSignIn } from './cliAgent';
 import { CliCommon } from './cliCommon';
-import { CodexAppServer, type Json } from './codexAppServer';
+import { MCP_TOKEN_VARIABLE, type McpConnection } from './cliHost';
+import { JsonRpcProcess, type Json } from './jsonRpcProcess';
 import { CodexTurnReader, ORPHEUS_SERVER } from './codexTurnReader';
 
 const DISPLAY_NAME = 'Codex';
@@ -36,9 +36,6 @@ const DISPLAY_NAME = 'Codex';
  * Older releases may work, but untested ones are refused rather than half-working.
  */
 export const CODEX_MINIMUM_VERSION = '0.174.0';
-
-/** Carries the MCP endpoint's token from our environment into Codex's requests to it. */
-const TOKEN_VARIABLE = 'ORPHEUS_MCP_TOKEN';
 
 /**
  * Removed from Codex's environment. Orpheus itself reads OPENAI_API_KEY for
@@ -75,12 +72,15 @@ const DISABLED_FEATURES = [
 /** Identifies Orpheus to Codex, as its protocol asks of every client. */
 const CLIENT_INFO = { name: 'orpheus_api', title: 'Orpheus API', version: '1' };
 
+/** How long Codex waits for the bridge to Orpheus's tools: the first Windows program started from WSL can be slow. */
+const BRIDGE_START_SECONDS = 30;
+
 /** How long Stop waits for Codex to end the turn before stopping the process. */
 const INTERRUPT_GRACE_MS = 10_000;
 
 /** A conversation's running app-server and its thread. */
 interface Conversation {
-    server: CodexAppServer;
+    server: JsonRpcProcess;
     threadId: string;
     mcpUrl: string;
 }
@@ -102,9 +102,9 @@ export class CodexAgent extends CliAgent {
      * each to be turned off. Only the names are read.
      */
     private async userMcpServers(): Promise<string[]> {
-        const command = this.command(['mcp', 'list', '--json', ...CodexAgent.featureArgs()]);
+        const { executable, args, env } = await this.launch(['mcp', 'list', '--json', ...CodexAgent.featureArgs()]);
         try {
-            const listed = JSON.parse(await CliCommon.capture(command.executable, command.args)) as unknown;
+            const listed = JSON.parse(await CliCommon.capture(executable, args, env)) as unknown;
             return Array.isArray(listed)
                 ? listed.map(entry => (entry as { name?: unknown }).name).filter((name): name is string => typeof name === 'string' && name !== ORPHEUS_SERVER)
                 : [];
@@ -113,9 +113,23 @@ export class CodexAgent extends CliAgent {
         }
     }
 
+    /** Orpheus's server as a Codex setting. JSON's strings and arrays of them are also TOML's. */
+    private static orpheusServer(connection: McpConnection): string {
+        const fields = connection.kind === 'http'
+            ? [`url=${JSON.stringify(connection.url)}`, `bearer_token_env_var="${MCP_TOKEN_VARIABLE}"`]
+            : [
+                `command=${JSON.stringify(connection.command)}`,
+                `args=${JSON.stringify(connection.args)}`,
+                `env={${Object.entries(connection.env).map(([name, value]) => `${name}=${JSON.stringify(value)}`).join(',')}}`,
+                `env_vars=${JSON.stringify(connection.inherit)}`,
+                `startup_timeout_sec=${BRIDGE_START_SECONDS}`,
+            ];
+        // Orpheus asks the user itself, inside its tools, so Codex needn't.
+        return `mcp_servers.${ORPHEUS_SERVER}={${fields.join(',')},default_tools_approval_mode="approve"}`;
+    }
+
     /** Starts an app-server and introduces Orpheus to it; with Orpheus's tools when `mcp` is given. */
-    private async openServer(mcp?: AgentTurnRequest['mcp']): Promise<CodexAppServer> {
-        mkdirSync(this.options.workDir, { recursive: true });
+    private async openServer(mcp?: AgentTurnRequest['mcp']): Promise<JsonRpcProcess> {
         const args = ['app-server', ...CodexAgent.featureArgs(), '-c', 'web_search="disabled"'];
         if (mcp) {
             for (const name of await this.userMcpServers()) {
@@ -125,15 +139,15 @@ export class CodexAgent extends CliAgent {
                 }
                 args.push('-c', `mcp_servers.${name}.enabled=false`);
             }
-            // Orpheus asks the user itself, inside its tools, so Codex needn't.
-            const url = JSON.stringify(mcp.url);
-            args.push('-c', `mcp_servers.${ORPHEUS_SERVER}={url=${url},bearer_token_env_var="${TOKEN_VARIABLE}",default_tools_approval_mode="approve"}`);
+            args.push('-c', CodexAgent.orpheusServer(await this.host.connect(mcp)));
         }
-        const command = this.command(args);
-        const server = new CodexAppServer({
-            ...command,
-            cwd: this.options.workDir,
-            env: CliCommon.environment(REMOVED_VARIABLES, mcp ? { [TOKEN_VARIABLE]: mcp.token } : {}),
+        const server = new JsonRpcProcess({
+            displayName: DISPLAY_NAME,
+            ...await this.launch(args, {
+                inWorkDir: true,
+                remove: REMOVED_VARIABLES,
+                add: mcp ? { [MCP_TOKEN_VARIABLE]: mcp.token } : {},
+            }),
         });
         try {
             await server.request('initialize', { clientInfo: CLIENT_INFO });
@@ -146,15 +160,16 @@ export class CodexAgent extends CliAgent {
     }
 
     /** Whether Codex is signed in, and on which plan; never the account itself. */
-    private static async account(server: CodexAppServer): Promise<CliSignIn> {
+    private static async account(server: JsonRpcProcess): Promise<CliSignIn> {
         const reply = await server.request('account/read', {});
         const account = reply.account as { planType?: unknown } | null | undefined;
         if (!account) return { signedIn: false };
         return { signedIn: true, ...(typeof account.planType === 'string' ? { plan: account.planType } : {}) };
     }
 
-    private static notSignedIn(): ProviderError {
-        return new ProviderError(`${DISPLAY_NAME} is not signed in. Sign in from the assistant panel, or run "${cliCommandLine('codex', 'signIn')}" in a terminal, then try again.`);
+    private notSignedIn(): ProviderError {
+        const where = this.host.distro ? `in ${this.host.distro}` : 'in a terminal';
+        return new ProviderError(`${DISPLAY_NAME} is not signed in. Sign in from the assistant panel, or run "${cliCommandLine('codex', 'signIn')}" ${where}, then try again.`);
     }
 
     private static toModel(entry: Json): ModelInfo | null {
@@ -178,9 +193,9 @@ export class CodexAgent extends CliAgent {
 
         const server = await this.openServer(request.mcp);
         try {
-            if (!(await CodexAgent.account(server)).signedIn) throw CodexAgent.notSignedIn();
+            if (!(await CodexAgent.account(server)).signedIn) throw this.notSignedIn();
             const reply = await server.request('thread/start', {
-                cwd: this.options.workDir,
+                cwd: await this.host.workDir(),
                 model: request.model,
                 baseInstructions: request.system,
                 // Nothing to write and nothing to ask: Orpheus's tools are the only way to act.
@@ -247,8 +262,8 @@ export class CodexAgent extends CliAgent {
     }
 
     /** Words fit for the user, for a turn that failed. */
-    private static describeFailure(message: string): string {
-        if (/not (logged|signed) in|unauthori[sz]ed|\b401\b|login required/i.test(message)) return CodexAgent.notSignedIn().message;
+    private describeFailure(message: string): string {
+        if (/not (logged|signed) in|unauthori[sz]ed|\b401\b|login required/i.test(message)) return this.notSignedIn().message;
         return message.startsWith(DISPLAY_NAME) ? message : `${DISPLAY_NAME}: ${message}`;
     }
     //#endregion
@@ -312,11 +327,11 @@ export class CodexAgent extends CliAgent {
             const outcome = reader.outcome!;
             const stopReason = CodexTurnReader.stopReason(outcome);
             return outcome.kind === 'error'
-                ? { stopReason, resumeId: conversation.threadId, error: CodexAgent.describeFailure(outcome.message) }
+                ? { stopReason, resumeId: conversation.threadId, error: this.describeFailure(outcome.message) }
                 : { stopReason, resumeId: conversation.threadId };
         } catch (error) {
             const message = error instanceof ProviderError ? error.message : ErrorCommon.messageOf(error);
-            return { stopReason: 'error', resumeId: conversation?.threadId ?? request.resumeId, error: CodexAgent.describeFailure(message) };
+            return { stopReason: 'error', resumeId: conversation?.threadId ?? request.resumeId, error: this.describeFailure(message) };
         }
     }
 

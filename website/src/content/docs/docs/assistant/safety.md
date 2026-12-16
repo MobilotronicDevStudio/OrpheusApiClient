@@ -50,9 +50,11 @@ So whenever the assistant has influenced a send, Orpheus checks the request as i
 
 Hosts count as known once you have sent to them yourself, or approved them. A redirect to another origin isn't followed either: the redirect itself comes back as the response.
 
-## Claude Code and Codex
+## Claude Code, Codex and Copilot
 
-When the assistant runs on [Claude Code or Codex](/OrpheusApiClient/docs/assistant/overview/#coding-clis), the same door applies. Orpheus starts the CLI in an empty working folder with its own shell, file, web and other tools switched off, and with your own MCP servers left out, so the model can only use Orpheus's tools. Everything above holds: redaction, approvals, diffs and the egress check. What the model sees goes to Anthropic or OpenAI under your plan, as it would with an API key.
+When the assistant runs on [Claude Code, Codex or Copilot](/OrpheusApiClient/docs/assistant/overview/#coding-clis), the same door applies. Orpheus starts the CLI in an empty working folder with its own shell, file, web and other tools switched off, and with your own MCP servers left out, so the model can only use Orpheus's tools. Everything above holds: redaction, approvals, diffs and the egress check. What the model sees goes to Anthropic, OpenAI or GitHub under your plan, as it would with an API key.
+
+Hooks you set up for Copilot yourself still run: Copilot has no switch to leave them out.
 
 Orpheus never reads the CLI's credentials. Signing in and updating happen in the CLI's own command, in a terminal.
 

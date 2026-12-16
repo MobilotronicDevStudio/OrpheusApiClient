@@ -8,6 +8,7 @@
 // collections through the MCP endpoint.
 import { appendFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const args = process.argv.slice(2);
@@ -86,10 +87,12 @@ out({ type: 'assistant', session_id: session, message: { id: 'm1', content: [{ t
 out({ type: 'some_new_event_type', session_id: session });
 
 const config = JSON.parse(option('--mcp-config')).mcpServers.orpheus;
-const headers = Object.fromEntries(Object.entries(config.headers).map(([name, value]) =>
+const filledIn = values => Object.fromEntries(Object.entries(values).map(([name, value]) =>
     [name, value.replace(/\$\{(\w+)\}/g, (_, variable) => process.env[variable] ?? '')]));
 const client = new Client({ name: 'claude-code', version: '9.9.9' });
-await client.connect(new StreamableHTTPClientTransport(new URL(config.url), { requestInit: { headers } }));
+await client.connect(config.type === 'stdio'
+    ? new StdioClientTransport({ command: config.command, args: config.args, env: filledIn(config.env) })
+    : new StreamableHTTPClientTransport(new URL(config.url), { requestInit: { headers: filledIn(config.headers) } }));
 const listing = await client.callTool({ name: 'list_collections', arguments: {} });
 await client.close();
 const text = listing.content.filter(part => part.type === 'text').map(part => part.text).join('\n');

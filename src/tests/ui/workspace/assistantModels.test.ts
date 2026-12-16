@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { IpcChannel } from '@shared/types/ipc'
-import type { AssistantModelOption, AssistantSettings, IpcResult } from '@shared/assistant/assistantSettings'
+import { normalizeSettings, type AssistantModelOption, AssistantSettings, IpcResult } from '@shared/assistant/assistantSettings'
 import { AssistantModels } from '@/ui/workspace/assistantModels'
 
 const tools = (id: string, extra: Partial<AssistantModelOption> = {}): AssistantModelOption => ({ id, supportsTools: true, ...extra })
 
 /** A main process that keeps the settings and lists the given models. */
-function setup(saved: Partial<AssistantSettings>, listing: IpcResult<AssistantModelOption[]>) {
+function setup(saved: Partial<AssistantSettings>, listing: IpcResult<AssistantModelOption[]>, distributions: string[] = []) {
   let settings = { provider: 'anthropic', models: { anthropic: '', openai: '', gemini: '', ollama: '' }, ...saved } as AssistantSettings
   const calls: string[] = []
   const models = new AssistantModels({
@@ -18,6 +18,7 @@ function setup(saved: Partial<AssistantSettings>, listing: IpcResult<AssistantMo
         settings = args[0] as AssistantSettings
         return { ok: true, value: settings }
       }
+      if (channel === IpcChannel.ASSISTANT_WSL_DISTRIBUTIONS) return distributions
       return undefined
     }
   })
@@ -65,6 +66,24 @@ describe('AssistantModels', () => {
     const before = calls.length
     await models.selectProvider('anthropic')
     expect(calls).toHaveLength(before)
+  })
+
+  it('tells where a CLI runs only when there is a choice', async () => {
+    const settings = normalizeSettings({ provider: 'codex' })
+    const inWsl = normalizeSettings({ provider: 'codex', cli: { codex: { wsl: { distro: 'Ubuntu' } } } })
+
+    const mac = setup(settings, { ok: true, value: [] }).models
+    await mac.initialize()
+    expect(mac.placeOf('codex')).toBeUndefined()
+
+    const windows = setup(settings, { ok: true, value: [] }, ['Ubuntu']).models
+    await windows.initialize()
+    expect(windows.placeOf('codex')).toBe('')
+    expect(windows.placeOf('ollama')).toBeUndefined()
+
+    const wsl = setup(inWsl, { ok: true, value: [] }, ['Ubuntu']).models
+    await wsl.initialize()
+    expect(wsl.placeOf('codex')).toBe('Ubuntu')
   })
 
   it('saves the chosen model for the current provider', async () => {
