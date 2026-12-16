@@ -4,7 +4,7 @@ import path from 'node:path';
 import { IpcChannel } from '../../shared/types/ipc';
 import { TrustedPaths } from './trustedPaths';
 import { DataFolder } from '../storage/dataFolder';
-import { DialogCommon } from './dialogCommon';
+import { FileDialogs } from './fileDialogs';
 
 const REPORT_FILTERS = {
   json: { name: 'JSON Report', extensions: ['json'] },
@@ -25,6 +25,7 @@ const ENVIRONMENTS_INDEX = 'environments.json';
 export class FileHandlers {
   //#region private
   private readonly data: DataFolder;
+  private readonly dialogs: FileDialogs;
   /** The only paths the renderer may write to or delete by name. */
   private readonly trusted: TrustedPaths;
 
@@ -64,19 +65,19 @@ export class FileHandlers {
   }
 
   /** Reads a file the user picks, with its extension, so the renderer can pick a parser. */
-  private static async openFileWithExtension(filters: FileFilter[]): Promise<{ content: string; extension: string; fileName: string } | null> {
-    const filePath = await DialogCommon.chooseFileToOpen(filters);
+  private async openFileWithExtension(filters: FileFilter[]): Promise<{ content: string; extension: string; fileName: string } | null> {
+    const filePath = await this.dialogs.chooseFileToOpen(filters);
     if (!filePath) return null;
     return { content: readFileSync(filePath, 'utf-8'), extension: path.extname(filePath).toLowerCase(), fileName: path.basename(filePath) };
   }
 
-  private static async openJsonFile(): Promise<unknown> {
-    const filePath = await DialogCommon.chooseFileToOpen(DialogCommon.JSON);
+  private async openJsonFile(): Promise<unknown> {
+    const filePath = await this.dialogs.chooseFileToOpen(FileDialogs.JSON);
     return filePath ? JSON.parse(readFileSync(filePath, 'utf-8')) : null;
   }
 
-  private static async saveWithDialog(filters: FileFilter[], defaultPath: string, content: string | Buffer): Promise<string | null> {
-    const filePath = await DialogCommon.chooseFileToSave(filters, defaultPath);
+  private async saveWithDialog(filters: FileFilter[], fileName: string, content: string | Buffer): Promise<string | null> {
+    const filePath = await this.dialogs.chooseFileToSave(filters, fileName);
     if (!filePath) return null;
     writeFileSync(filePath, content, typeof content === 'string' ? 'utf-8' : undefined);
     return filePath;
@@ -84,13 +85,13 @@ export class FileHandlers {
 
   private registerDialogHandlers(): void {
     this.handleSafely(IpcChannel.SAVE_COLLECTION_FILE, 'Failed to save collection file:', null, async (fileName: string, jsonData: string) => {
-      const filePath = await FileHandlers.saveWithDialog(DialogCommon.JSON, fileName, jsonData);
+      const filePath = await this.saveWithDialog(FileDialogs.JSON, fileName, jsonData);
       if (filePath) this.trusted.approve(filePath);
       return filePath;
     });
 
-    this.handleSafely(IpcChannel.LOAD_COLLECTION_FILE, 'Failed to load collection file:', null, FileHandlers.openJsonFile);
-    this.handleSafely(IpcChannel.LOAD_JSON_FILE, 'Failed to load JSON file:', null, FileHandlers.openJsonFile);
+    this.handleSafely(IpcChannel.LOAD_COLLECTION_FILE, 'Failed to load collection file:', null, () => this.openJsonFile());
+    this.handleSafely(IpcChannel.LOAD_JSON_FILE, 'Failed to load JSON file:', null, () => this.openJsonFile());
 
     // Writes to a path the user chose earlier, or asks for one now.
     this.handleSafely(IpcChannel.SAVE_JSON_FILE, 'Failed to save JSON file:', { success: false }, async (data: unknown, filePath?: string) => {
@@ -98,7 +99,7 @@ export class FileHandlers {
         console.error('Refused to write to a path the user did not choose:', filePath);
         return { success: false };
       }
-      const targetPath = filePath || await DialogCommon.chooseFileToSave(DialogCommon.JSON);
+      const targetPath = filePath || await this.dialogs.chooseFileToSave(FileDialogs.JSON);
       if (!targetPath) return { success: false };
       this.trusted.approve(targetPath);
       writeFileSync(targetPath, JSON.stringify(data, null, 2), 'utf-8');
@@ -106,7 +107,7 @@ export class FileHandlers {
     });
 
     this.handleSafely(IpcChannel.CHOOSE_SAVE_PATH, 'Failed to choose save path:', { success: false }, async () => {
-      const filePath = await DialogCommon.chooseFileToSave(DialogCommon.JSON);
+      const filePath = await this.dialogs.chooseFileToSave(FileDialogs.JSON);
       if (!filePath) return { success: false };
       this.trusted.approve(filePath);
       return { success: true, filePath };
@@ -210,11 +211,11 @@ export class FileHandlers {
 
   private registerRunHandlers(): void {
     this.handleSafely(IpcChannel.OPEN_DATA_FILE, 'Failed to open data file:', null, () =>
-      FileHandlers.openFileWithExtension([{ name: 'Data files', extensions: ['csv', 'json'] }, DialogCommon.ALL_FILES]),
+      this.openFileWithExtension([{ name: 'Data files', extensions: ['csv', 'json'] }, FileDialogs.ALL_FILES]),
     );
 
     this.handleSafely(IpcChannel.EXPORT_RUN_REPORT, 'Failed to export run report:', null, (fileName: string, content: string, format: 'json' | 'html' | 'junit') =>
-      FileHandlers.saveWithDialog([REPORT_FILTERS[format] ?? REPORT_FILTERS.json], fileName, content),
+      this.saveWithDialog([REPORT_FILTERS[format] ?? REPORT_FILTERS.json], fileName, content),
     );
   }
 
@@ -223,23 +224,24 @@ export class FileHandlers {
       const types = format === 'openapi' || format === 'postman'
         ? { name: 'JSON / YAML', extensions: ['json', 'yaml', 'yml'] }
         : { name: 'JSON', extensions: ['json'] };
-      return FileHandlers.openFileWithExtension([types, DialogCommon.ALL_FILES]);
+      return this.openFileWithExtension([types, FileDialogs.ALL_FILES]);
     });
 
     this.handleSafely(IpcChannel.EXPORT_COLLECTION_FILE, 'Failed to export collection file:', null, (fileName: string, content: string, format: string) =>
-      FileHandlers.saveWithDialog(EXPORT_FILTERS[format] ?? ORPHEUS_EXPORT_FILTERS, fileName, content),
+      this.saveWithDialog(EXPORT_FILTERS[format] ?? ORPHEUS_EXPORT_FILTERS, fileName, content),
     );
 
     // A body the response viewer holds as base64 is written as raw bytes.
     this.handleSafely(IpcChannel.SAVE_RESPONSE_BODY, 'Failed to save response body:', null, (fileName: string, content: string, isBase64: boolean) =>
-      FileHandlers.saveWithDialog([DialogCommon.ALL_FILES], fileName, isBase64 ? Buffer.from(content, 'base64') : content),
+      this.saveWithDialog([FileDialogs.ALL_FILES], fileName, isBase64 ? Buffer.from(content, 'base64') : content),
     );
   }
   //#endregion
 
   //#region constructor
-  constructor(data: DataFolder) {
+  constructor(data: DataFolder, dialogs: FileDialogs) {
     this.data = data;
+    this.dialogs = dialogs;
     this.trusted = new TrustedPaths(() => data.root);
   }
   //#endregion

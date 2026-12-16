@@ -9,7 +9,7 @@ Download the installer for your system from the [releases page](https://github.c
 |---|---|---|
 | Windows 10 and 11 | `.exe` installer, x64 | You can choose the install folder. |
 | Windows 10 and 11 | `-portable.exe`, x64 | No install needed. It takes longer to start, and keeps its data in the [same folder](/OrpheusApiClient/docs/getting-started/data/) as the installed app. |
-| macOS, Apple Silicon and Intel | `.dmg` disk image | Drag Orpheus into Applications. |
+| macOS, Apple Silicon and Intel | `.dmg` disk image | macOS 13 or later. Drag Orpheus into Applications. |
 | Linux | `.AppImage`, x86_64 | No install needed. |
 
 ## The first launch

@@ -146,7 +146,7 @@ jobs:
             echo '|---|---|'
             echo "| Windows 10 and 11, x64 | \`OrpheusApi-$VERSION-win-x64.exe\` |"
             echo "| Windows 10 and 11, x64, portable with no install | \`OrpheusApi-$VERSION-win-x64-portable.exe\` |"
-            echo "| macOS, Apple Silicon and Intel | \`OrpheusApi-$VERSION-mac-universal.dmg\` |"
+            echo "| macOS 13 and later, Apple Silicon and Intel | \`OrpheusApi-$VERSION-mac-universal.dmg\` |"
             echo "| Linux, x86_64 | \`OrpheusApi-$VERSION-linux-x86_64.AppImage\` |"
             echo
             echo 'These installers are not signed yet, so your system will ask before the first launch:'

@@ -24,6 +24,7 @@ import { AssistantProviders } from './assistant/providers';
 import { CommandLineInstaller } from './commandLine/commandLineInstaller';
 import { PosixUserPath, WindowsUserPath } from './commandLine/userPath';
 import { AppHandlers } from './ipc/appHandlers';
+import { FileDialogs } from './ipc/fileDialogs';
 import { FileHandlers } from './ipc/fileHandlers';
 import { ApiHandlers } from './ipc/apiHandlers';
 import { AssistantHandlers } from './ipc/assistantHandlers';
@@ -37,6 +38,7 @@ const userData = app.getPath('userData');
 const data = new DataFolder(path.join(userData, 'data'));
 const appearance = new Appearance(new DataFile(data, 'appearance.json'), nativeTheme);
 const mainWindow = new MainWindow(appearance);
+const dialogs = new FileDialogs(new DataFile(data, 'last-folder.json'));
 // The script worker is bundled next to the main entry.
 const scripts = new ScriptHost(() => new Worker(path.join(MAIN_DIST, 'scriptWorker.js')));
 
@@ -70,11 +72,11 @@ const commandLine = new CommandLineInstaller(
 );
 
 new AppHandlers(mainWindow).register();
-new FileHandlers(data).register();
+new FileHandlers(data, dialogs).register();
 new ApiHandlers(scripts, new OAuth2Tokens()).register();
 new AssistantHandlers(assistant, new KnownOrigins(new DataFile(data, 'assistant-known-origins.json')), bridge).register();
 new ScriptHandlers(scripts).register();
-new CommandLineHandlers(commandLine).register();
+new CommandLineHandlers(commandLine, dialogs).register();
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
