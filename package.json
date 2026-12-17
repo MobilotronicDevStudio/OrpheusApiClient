@@ -54,7 +54,7 @@
     "quickjs-emscripten-core": "0.32.0",
     "tldts": "7.4.16",
     "typescript": "^5.9.2",
-    "vite": "^7.2.4",
+    "vite": "^7.3.8",
     "vite-plugin-electron": "^0.29.1",
     "vitest": "^5.0.3",
     "vue": "^3.5.25",
