@@ -1,10 +1,12 @@
 {
   "name": "orpheus-api",
   "productName": "Orpheus API",
+  "desktopName": "orpheus-api.desktop",
   "private": true,
   "version": "0.1.0-beta.10",
   "description": "A desktop API client.",
   "author": "MobilotronicDevStudio",
+  "homepage": "https://mobilotronicdevstudio.github.io/OrpheusApiClient/",
   "license": "GPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@10.17.0",
