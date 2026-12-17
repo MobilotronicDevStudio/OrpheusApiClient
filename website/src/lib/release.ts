@@ -17,12 +17,12 @@ interface GitHubRelease {
   assets: { name: string; browser_download_url: string }[]
 }
 
-// Releases also hold the command line executables and the portable Windows build.
+// Releases also hold the command line executables, the portable Windows build and the Linux AppImage.
 const APP_PREFIX = 'OrpheusApi-'
 const SUFFIXES: Record<Platform, string> = {
   windows: '-win-x64.exe',
   mac: '.dmg',
-  linux: '.AppImage',
+  linux: '.deb',
 }
 
 const FALLBACK: Release = {

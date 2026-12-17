@@ -10,7 +10,8 @@ Download the installer for your system from the [releases page](https://github.c
 | Windows 10 and 11 | `.exe` installer, x64 | You can choose the install folder. |
 | Windows 10 and 11 | `-portable.exe`, x64 | No install needed. It takes longer to start, and keeps its data in the [same folder](/OrpheusApiClient/docs/getting-started/data/) as the installed app. |
 | macOS, Apple Silicon and Intel | `.dmg` disk image | macOS 13 or later. Drag Orpheus into Applications. |
-| Linux | `.AppImage`, x86_64 | No install needed. |
+| Ubuntu, Debian and Linux Mint | `.deb` package, x86_64 | Adds Orpheus to your applications. |
+| Other Linux | `.AppImage`, x86_64 | No install needed. |
 
 ## The first launch
 
@@ -18,12 +19,23 @@ Orpheus is in beta and the builds are not signed by a verified developer yet, so
 
 - **Windows:** SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
 - **macOS:** Gatekeeper blocks the app. Open it once and close the message, then go to **System Settings > Privacy & Security**, scroll down to **Security** and choose **Open Anyway**.
-- **Linux:** make the file executable, then run it:
 
-  ```sh
-  chmod +x OrpheusApi-*.AppImage
-  ./OrpheusApi-*.AppImage
-  ```
+## Linux
+
+Install the `.deb` package from the folder you downloaded it to, then open **Orpheus API** from your applications:
+
+```sh
+sudo apt install ./OrpheusApi-*.deb
+```
+
+To remove it, run `sudo apt remove orpheus-api`. Your collections and settings stay.
+
+On other distributions, make the AppImage executable and run it:
+
+```sh
+chmod +x OrpheusApi-*.AppImage
+./OrpheusApi-*.AppImage
+```
 
 ## Light or dark
 
