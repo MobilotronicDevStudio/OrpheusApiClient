@@ -1,3 +1,6 @@
 # Vitest writes snapshots with LF line endings: check them out that way on every system,
 # so a test run on Windows does not show them as changed.
 *.snap text eol=lf
+
+# The .rpm carries this script as it is, and Linux needs LF to run it.
+build/*.sh text eol=lf

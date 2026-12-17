@@ -59,7 +59,7 @@
     "artifactName": "OrpheusApi-${version}-mac-universal.${ext}"
   },
   "linux": {
-    "target": ["deb", "AppImage"],
+    "target": ["deb", "rpm", "AppImage"],
     "category": "Development",
     // Links the open window to its launcher, with desktopName in package.json, so it gets the app's icon.
     "syncDesktopName": true,
@@ -74,5 +74,16 @@
       "libgbm1",
       "libasound2t64 | libasound2"
     ]
+  },
+  "rpm": {
+    // The same, with Fedora's names.
+    "depends": [
+      "gtk3", "libnotify", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid", "libsecret",
+      "mesa-libgbm",
+      "alsa-lib"
+    ],
+    "afterRemove": "build/afterRemoveRpm.sh",
+    // Without these links, which any app with the same Electron also has and which would make the two conflict.
+    "fpm": ["--rpm-rpmbuild-define", "_build_id_links none"]
   }
 }
