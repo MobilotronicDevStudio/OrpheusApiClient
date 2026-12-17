@@ -90,6 +90,7 @@ jobs:
             release/*/*.dmg
             release/*/*.AppImage
             release/*/*.deb
+            release/*/*.rpm
           # Only passed to the publish job; the release keeps its own copy.
           retention-days: 1
           if-no-files-found: error
@@ -153,6 +154,7 @@ jobs:
             echo "| Windows 10 and 11, x64, portable with no install | \`OrpheusApi-$VERSION-win-x64-portable.exe\` |"
             echo "| macOS 13 and later, Apple Silicon and Intel | \`OrpheusApi-$VERSION-mac-universal.dmg\` |"
             echo "| Ubuntu, Debian and Linux Mint, x86_64 | \`OrpheusApi-$VERSION-linux-x86_64.deb\` |"
+            echo "| Fedora, x86_64 | \`OrpheusApi-$VERSION-linux-x86_64.rpm\` |"
             echo "| Other Linux, x86_64, with no install | \`OrpheusApi-$VERSION-linux-x86_64.AppImage\` |"
             echo
             echo 'These installers are not signed by a verified developer yet, so your system will ask before the first launch:'
@@ -160,7 +162,7 @@ jobs:
             echo '- Windows: SmartScreen shows "Windows protected your PC". Choose More info, then Run anyway.'
             echo '- macOS: Gatekeeper blocks the first launch. Open the app once, then go to System Settings > Privacy & Security and choose Open Anyway.'
             echo
-            echo 'On Linux, install the package with `sudo apt install ./OrpheusApi-*.deb`, or make the AppImage executable with `chmod +x OrpheusApi-*.AppImage` and run it.'
+            echo 'On Linux, install the package with `sudo apt install ./OrpheusApi-*.deb`, or `sudo dnf install ./OrpheusApi-*.rpm` on Fedora. Or make the AppImage executable with `chmod +x OrpheusApi-*.AppImage` and run it.'
             echo
             echo '## Command line'
             echo
@@ -198,6 +200,7 @@ jobs:
             artifacts/*/*.dmg
             artifacts/*/*.AppImage
             artifacts/*/*.deb
+            artifacts/*/*.rpm
             artifacts/orpheus-*
 
       - name: Publish the release and create the tag
