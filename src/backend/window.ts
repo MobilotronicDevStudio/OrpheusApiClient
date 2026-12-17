@@ -151,6 +151,19 @@ export class MainWindow {
     });
   }
 
+  /**
+   * Shows the window once it has something to draw. On Wayland, Electron may
+   * never emit `ready-to-show` for a hidden window (electron/electron#48859),
+   * so on Linux a loaded page is enough.
+   */
+  private static showWhenReady(window: BrowserWindow): void {
+    const show = () => {
+      if (!window.isDestroyed() && !window.isVisible()) window.show();
+    };
+    window.once('ready-to-show', show);
+    if (process.platform === 'linux') window.webContents.once('did-finish-load', show);
+  }
+
   private onClose(event: Electron.Event): void {
     if (this.closeConfirmed) return;
     event.preventDefault();
@@ -197,7 +210,7 @@ export class MainWindow {
     this.window = window;
 
     Menu.setApplicationMenu(Menu.buildFromTemplate(this.menu()));
-    window.once('ready-to-show', () => window.show());
+    MainWindow.showWhenReady(window);
 
     if (VITE_DEV_SERVER_URL) {
       window.loadURL(VITE_DEV_SERVER_URL);

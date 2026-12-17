@@ -1,4 +1,4 @@
-/** Closing and quitting, which wait for the renderer's word, and the menu on each system. */
+/** Showing the window, closing and quitting, which wait for the renderer's word, and the menu on each system. */
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Appearance } from '@/backend/appearance'
@@ -12,7 +12,8 @@ vi.mock('electron', async () => {
   const { EventEmitter } = await import('node:events')
   class BrowserWindow extends EventEmitter {
     destroyed = false
-    webContents = { send: vi.fn(), reload: vi.fn(), toggleDevTools: vi.fn() }
+    visible = false
+    webContents = Object.assign(new EventEmitter(), { send: vi.fn(), reload: vi.fn(), toggleDevTools: vi.fn() })
 
     constructor() {
       super()
@@ -20,7 +21,8 @@ vi.mock('electron', async () => {
     }
 
     isDestroyed() { return this.destroyed }
-    show() {}
+    isVisible() { return this.visible }
+    show() { this.visible = true }
     loadFile() {}
     loadURL() {}
 
@@ -51,7 +53,7 @@ function quit() {
   browserWindow().close()
 }
 
-const browserWindow = () => electron.windows.at(-1) as EventEmitter & { close(): void }
+const browserWindow = () => electron.windows.at(-1) as EventEmitter & { visible: boolean; webContents: EventEmitter; close(): void }
 
 beforeEach(() => {
   electron.quit.mockReset()
@@ -63,6 +65,31 @@ beforeEach(() => {
 afterEach(() => {
   main.resolveClose(false)
   setPlatform(platform)
+})
+
+describe('showing the window', () => {
+  const openOn = (system: NodeJS.Platform) => {
+    setPlatform(system)
+    main.open()
+    return browserWindow()
+  }
+
+  it('waits until the window is ready', () => {
+    const window = openOn('win32')
+    window.webContents.emit('did-finish-load')
+    expect(window.visible).toBe(false)
+
+    window.emit('ready-to-show')
+    expect(window.visible).toBe(true)
+  })
+
+  it('shows a loaded window on Linux, where Wayland may never report it ready', () => {
+    const window = openOn('linux')
+    expect(window.visible).toBe(false)
+
+    window.webContents.emit('did-finish-load')
+    expect(window.visible).toBe(true)
+  })
 })
 
 describe('closing the window', () => {
